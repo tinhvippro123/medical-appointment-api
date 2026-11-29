@@ -56,7 +56,6 @@ public class ImageStorageHelper
         return $"/images/{subfolder}/{fileName}";
     }
 
-    // Chỉ xóa khi đường dẫn trỏ vào wwwroot/images/, bỏ qua nếu không hợp lệ
     public void DeleteImage(string relativePath)
     {
         if (string.IsNullOrWhiteSpace(relativePath))
@@ -83,7 +82,7 @@ public class ImageStorageHelper
 
             if (!targetFilePath.StartsWith(imagesFolder, StringComparison.OrdinalIgnoreCase))
             {
-                return; // Không nằm dưới wwwroot/images/ -> bỏ qua
+                return;
             }
 
             if (File.Exists(targetFilePath))
@@ -93,7 +92,6 @@ public class ImageStorageHelper
         }
         catch
         {
-            // Bỏ qua lỗi xóa file vật lý để không làm gián đoạn luồng chính
         }
     }
 }

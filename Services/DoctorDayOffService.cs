@@ -57,7 +57,6 @@ public class DoctorDayOffService(ApplicationDbContext context) : IDoctorDayOffSe
         var startOfDay = targetDate.Date;
         var endOfDay = startOfDay.AddDays(1);
 
-        // Dùng Serializable transaction để ngăn write skew với OrderService.CheckoutAsync
         await using var transaction = await _context.Database.BeginTransactionAsync(IsolationLevel.Serializable);
 
         var doctorExists = await _context.Doctors.AnyAsync(d => d.Id == doctorId && d.IsActive);
@@ -75,7 +74,6 @@ public class DoctorDayOffService(ApplicationDbContext context) : IDoctorDayOffSe
             throw new BadRequestException(ErrorCode.DAY_OFF_ALREADY_EXISTS);
         }
 
-        // Kiểm tra số đơn bị ảnh hưởng (dùng đúng định nghĩa như phần sức chứa trong OrderService)
         var affectedOrdersCount = await _context.OrderDetails
             .Where(od => od.DoctorId == doctorId &&
                          od.AppointmentDate >= startOfDay &&

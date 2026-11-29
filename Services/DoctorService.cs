@@ -30,7 +30,6 @@ public class DoctorService : IDoctorService
 
         var totalCount = await baseQuery.CountAsync();
 
-        // Tính bằng long để trang rất lớn không làm tràn số.
         long skip = ((long)query.Page - 1) * query.PageSize;
         var doctors = skip >= totalCount
             ? new List<DoctorResponse>()
@@ -117,7 +116,6 @@ public class DoctorService : IDoctorService
 
     public async Task<PagedResult<DoctorResponse>> GetRelatedAsync(int id, RelatedDoctorQueryParameters query)
     {
-        // Kiểm tra bác sĩ gốc tồn tại và còn hoạt động, chỉ lấy DepartmentId và IsActive (không tải cả entity)
         var baseDoctorInfo = await _context.Doctors
             .AsNoTracking()
             .Where(d => d.Id == id)
@@ -133,11 +131,9 @@ public class DoctorService : IDoctorService
             .AsNoTracking()
             .Where(d => d.DepartmentId == baseDoctorInfo.DepartmentId && d.Id != id && d.IsActive && d.Department.IsActive);
 
-        // Đếm tổng số lượng trước khi phân trang
         var totalCount = await relatedQuery.CountAsync();
         long skip = ((long)query.Page - 1) * query.PageSize;
 
-        // Sắp xếp theo Id rồi phân trang và chiếu sang DoctorResponse
         var items = skip >= totalCount
             ? new List<DoctorResponse>()
             : await relatedQuery
@@ -181,24 +177,20 @@ public class DoctorService : IDoctorService
             .AsNoTracking()
             .Where(d => d.IsActive && d.Department.IsActive);
 
-        // Lọc theo keyword nếu có (đã Trim, bỏ qua nếu null hoặc chỉ có khoảng trắng)
         if (!string.IsNullOrWhiteSpace(query.Keyword))
         {
             var trimmedKeyword = query.Keyword.Trim();
             baseQuery = baseQuery.Where(d => d.FullName.Contains(trimmedKeyword));
         }
 
-        // Lọc theo DepartmentId nếu có
         if (query.DepartmentId.HasValue)
         {
             baseQuery = baseQuery.Where(d => d.DepartmentId == query.DepartmentId.Value);
         }
 
-        // Đếm tổng số lượng thỏa mãn điều kiện trước khi phân trang
         var totalCount = await baseQuery.CountAsync();
         long skip = ((long)query.Page - 1) * query.PageSize;
 
-        // Sắp xếp theo Id tăng dần, phân trang Skip/Take và chiếu sang DoctorResponse (1 truy vấn, không N+1)
         var items = skip >= totalCount
             ? new List<DoctorResponse>()
             : await baseQuery
@@ -238,14 +230,12 @@ public class DoctorService : IDoctorService
 
     public async Task<DoctorResponse> CreateAsync(CreateDoctorRequest request)
     {
-        // Validate DepartmentId tồn tại và còn hoạt động
         var department = await _context.Departments.FindAsync(request.DepartmentId!.Value);
         if (department == null || !department.IsActive)
         {
             throw new BadRequestException(ErrorCode.DEPARTMENT_NOT_FOUND);
         }
 
-        // Validate RoomId (nếu có)
         Room? room = null;
         if (request.RoomId.HasValue)
         {
@@ -260,10 +250,8 @@ public class DoctorService : IDoctorService
             }
         }
 
-        // Validate Email trùng (chỉ khi Email không null/rỗng)
         await ValidateEmailUniqueAsync(request.Email, excludeDoctorId: null);
 
-        // Lưu ảnh (nếu có)
         var avatarUrl = string.IsNullOrWhiteSpace(request.AvatarUrl) ? null : request.AvatarUrl.Trim();
         if (request.Image != null)
         {
@@ -294,7 +282,6 @@ public class DoctorService : IDoctorService
         }
         catch
         {
-            // Nếu lưu DB lỗi, xóa ảnh vừa tạo (không để file rác)
             if (request.Image != null && avatarUrl != null)
             {
                 _imageHelper.DeleteImage(avatarUrl);
@@ -317,14 +304,12 @@ public class DoctorService : IDoctorService
             throw new NotFoundException(ErrorCode.DOCTOR_NOT_FOUND);
         }
 
-        // Validate DepartmentId tồn tại và còn hoạt động
         var department = await _context.Departments.FindAsync(request.DepartmentId!.Value);
         if (department == null || !department.IsActive)
         {
             throw new BadRequestException(ErrorCode.DEPARTMENT_NOT_FOUND);
         }
 
-        // Validate RoomId (nếu có)
         Room? room = null;
         if (request.RoomId.HasValue)
         {
@@ -339,20 +324,16 @@ public class DoctorService : IDoctorService
             }
         }
 
-        // Validate Email trùng (loại trừ chính bác sĩ đang sửa)
         await ValidateEmailUniqueAsync(request.Email, excludeDoctorId: id);
 
-        // Xử lý ảnh
         var newAvatarUrl = string.IsNullOrWhiteSpace(request.AvatarUrl) ? null : request.AvatarUrl.Trim();
         var oldAvatarUrl = doctor.AvatarUrl;
 
         if (request.Image != null)
         {
-            // Có ảnh mới → lưu ảnh mới trước
             newAvatarUrl = await _imageHelper.SaveImageAsync(request.Image, "doctors");
         }
 
-        // Cập nhật tất cả trường (PUT thay thế toàn bộ, trường optional không gửi → null)
         doctor.FullName = request.FullName.Trim();
         doctor.Qualification = request.Qualification?.Trim();
         doctor.Email = request.Email?.Trim();
@@ -364,7 +345,6 @@ public class DoctorService : IDoctorService
         doctor.Description = request.Description?.Trim();
         doctor.ExperienceYears = request.ExperienceYears!.Value;
 
-        // Ảnh: chỉ cập nhật AvatarUrl khi có ảnh mới
         if (newAvatarUrl != null)
         {
             doctor.AvatarUrl = newAvatarUrl;
@@ -376,7 +356,6 @@ public class DoctorService : IDoctorService
         }
         catch
         {
-            // Nếu lưu DB lỗi, xóa ảnh mới vừa tạo
             if (request.Image != null && newAvatarUrl != null)
             {
                 _imageHelper.DeleteImage(newAvatarUrl);
@@ -384,7 +363,6 @@ public class DoctorService : IDoctorService
             throw;
         }
 
-        // Lưu DB thành công → xóa ảnh cũ (nếu có ảnh mới thay thế)
         if (newAvatarUrl != null && oldAvatarUrl != null
             && oldAvatarUrl.StartsWith("/images/doctors/", StringComparison.OrdinalIgnoreCase)
             && !await _context.Doctors.AnyAsync(d => d.AvatarUrl == oldAvatarUrl))
@@ -404,14 +382,12 @@ public class DoctorService : IDoctorService
             throw new NotFoundException(ErrorCode.DOCTOR_NOT_FOUND);
         }
 
-        // Chặn xóa khi bác sĩ đã có trong đơn hàng (OrderDetails)
         var hasOrders = await _context.OrderDetails.AnyAsync(od => od.DoctorId == id);
         if (hasOrders)
         {
             throw new BadRequestException(ErrorCode.DOCTOR_HAS_ORDERS);
         }
 
-        // Xóa mềm: IsActive = false và xóa luôn file ảnh vật lý kèm theo trên server
         var oldAvatarUrl = doctor.AvatarUrl;
         doctor.IsActive = false;
         doctor.AvatarUrl = null;

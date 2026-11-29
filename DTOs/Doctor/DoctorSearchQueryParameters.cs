@@ -16,4 +16,3 @@ public class DoctorSearchQueryParameters
     [Range(1, 50, ErrorMessage = "Số lượng mỗi trang phải từ 1 đến 50")]
     public int PageSize { get; set; } = 10;
 }
-

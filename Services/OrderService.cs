@@ -11,7 +11,7 @@ namespace MedicalAppointment.API.Services;
 
 public class OrderService(ApplicationDbContext dbContext) : IOrderService
 {
-    private const int MaxRetries = 2; // Thử lại tối đa 2 lần khi deadlock (tổng cộng 3 lượt thực thi)
+    private const int MaxRetries = 2;
 
     public async Task<OrderDetailResponse> CheckoutAsync(int userId, CheckoutRequest request)
     {
@@ -25,7 +25,6 @@ public class OrderService(ApplicationDbContext dbContext) : IOrderService
             }
             catch (Exception ex) when (IsTransientConflict(ex) && attempt < MaxRetries)
             {
-                // Jittered backoff trước khi thử lại
                 await Task.Delay(50 * (attempt + 1));
             }
             catch (Exception ex) when (IsTransientConflict(ex) && attempt >= MaxRetries)
@@ -39,7 +38,6 @@ public class OrderService(ApplicationDbContext dbContext) : IOrderService
 
     private async Task<OrderDetailResponse> ExecuteCheckoutAttemptAsync(int userId, CheckoutRequest request)
     {
-        // Mở transaction Serializable trước khi đọc dữ liệu tránh race condition cấp STT
         await using var transaction = await dbContext.Database.BeginTransactionAsync(IsolationLevel.Serializable);
 
         List<CartItem> cartItems;
@@ -85,43 +83,36 @@ public class OrderService(ApplicationDbContext dbContext) : IOrderService
             throw new BadRequestException(ErrorCode.CART_EMPTY);
         }
 
-        // Tính ngày giờ Việt Nam (UTC+7)
         var nowVn = DateTime.UtcNow.AddHours(7);
         var todayVn = DateOnly.FromDateTime(nowVn);
         var currentTimeOfDay = nowVn.TimeOfDay;
 
-        // Lưu lại ca làm việc tương ứng của từng mục để kiểm tra sức chứa
         var scheduleMap = new Dictionary<int, DoctorSchedule>();
 
         foreach (var item in cartItems)
         {
-            // Bác sĩ và chuyên khoa tồn tại và còn hoạt động
             if (item.Doctor == null || !item.Doctor.IsActive || item.Doctor.Department == null || !item.Doctor.Department.IsActive)
             {
                 throw new BadRequestException(ErrorCode.DOCTOR_UNAVAILABLE);
             }
 
-            // Hồ sơ bệnh nhân tồn tại và thuộc quyền sở hữu của user
             if (item.PatientProfile == null || item.PatientProfile.UserId != userId)
             {
                 throw new BadRequestException(ErrorCode.INVALID_PATIENT_PROFILE);
             }
 
-            // Ngày khám không ở quá khứ
             var apptDateOnly = DateOnly.FromDateTime(item.AppointmentDate);
             if (apptDateOnly < todayVn)
             {
                 throw new BadRequestException(ErrorCode.APPOINTMENT_TIME_PASSED);
             }
 
-            // Giờ khám không ở quá khứ (nếu là hôm nay)
             var (slotStart, slotEnd) = ParseSlot(item.TimeSlot);
             if (apptDateOnly == todayVn && slotStart <= currentTimeOfDay)
             {
                 throw new BadRequestException(ErrorCode.APPOINTMENT_TIME_PASSED);
             }
 
-            // Bác sĩ không nghỉ ngày đó (dùng khoảng [ngày, ngày + 1 ngày))
             var startOfDay = item.AppointmentDate.Date;
             var endOfDay = startOfDay.AddDays(1);
 
@@ -135,7 +126,6 @@ public class OrderService(ApplicationDbContext dbContext) : IOrderService
                 throw new BadRequestException(ErrorCode.DOCTOR_ON_LEAVE);
             }
 
-            // Khung giờ còn nằm trong lịch làm việc của bác sĩ
             var dayOfWeek = (int)item.AppointmentDate.DayOfWeek;
             var schedule = await dbContext.DoctorSchedules
                 .AsNoTracking()
@@ -151,7 +141,6 @@ public class OrderService(ApplicationDbContext dbContext) : IOrderService
             scheduleMap[item.Id] = schedule;
         }
 
-        // Kiểm tra trùng khung giờ của cùng hồ sơ bệnh nhân trong giỏ hàng
         for (int i = 0; i < cartItems.Count; i++)
         {
             var itemA = cartItems[i];
@@ -172,7 +161,6 @@ public class OrderService(ApplicationDbContext dbContext) : IOrderService
             }
         }
 
-        // Kiểm tra trùng với các lịch đã đặt trong DB
         foreach (var item in cartItems)
         {
             var (slotStart, slotEnd) = ParseSlot(item.TimeSlot);
@@ -198,7 +186,6 @@ public class OrderService(ApplicationDbContext dbContext) : IOrderService
             }
         }
 
-        // Kiểm tra sức chứa (MaxPatients) theo khoảng giờ chồng nhau
         for (int i = 0; i < cartItems.Count; i++)
         {
             var item = cartItems[i];
@@ -207,7 +194,6 @@ public class OrderService(ApplicationDbContext dbContext) : IOrderService
             var startOfDay = item.AppointmentDate.Date;
             var endOfDay = startOfDay.AddDays(1);
 
-            // Tải danh sách TimeSlot của bác sĩ trong ngày từ các OrderDetails có trạng thái khác Cancelled
             var existingDoctorSlots = await dbContext.OrderDetails
                 .AsNoTracking()
                 .Where(od => od.DoctorId == item.DoctorId &&
@@ -227,7 +213,6 @@ public class OrderService(ApplicationDbContext dbContext) : IOrderService
                 }
             }
 
-            // Đếm thêm các item đứng trước trong giỏ hàng hiện tại có giờ chồng nhau
             for (int k = 0; k < i; k++)
             {
                 var prevItem = cartItems[k];
@@ -248,7 +233,6 @@ public class OrderService(ApplicationDbContext dbContext) : IOrderService
             }
         }
 
-        // Cấp số thứ tự theo (DoctorId, ngày khám), tính trên mọi trạng thái kể cả Cancelled
         var queueTracker = new Dictionary<(int DoctorId, DateTime Date), int>();
         var assignedQueueNumbers = new Dictionary<int, int>();
 

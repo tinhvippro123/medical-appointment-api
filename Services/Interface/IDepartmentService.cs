@@ -16,4 +16,3 @@ public interface IDepartmentService
     Task<DepartmentDto> SetImageUrlAsync(int id, string imageUrl);
     Task<DepartmentDto> DeleteImageAsync(int id);
 }
-

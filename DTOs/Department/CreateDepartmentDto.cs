@@ -14,4 +14,3 @@ public class CreateDepartmentDto
     [Range(typeof(decimal), "0.01", "9999999999999999.99", ErrorMessage = "Phí khám phải lớn hơn 0")]
     public decimal? ConsultationFee { get; set; }
 }
-

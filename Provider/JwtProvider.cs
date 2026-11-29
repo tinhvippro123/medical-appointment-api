@@ -16,7 +16,7 @@ public class JwtProvider(IConfiguration config, IHostEnvironment hostEnvironment
             new Claim(ClaimTypes.Name, user.FullName),
             new Claim(ClaimTypes.Role, user.Role.Key)
         };
-        
+
         var jwtKey = config["Jwt:Key"];
         if (string.IsNullOrWhiteSpace(jwtKey))
         {

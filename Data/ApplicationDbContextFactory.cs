@@ -7,7 +7,6 @@ public class ApplicationDbContextFactory : IDesignTimeDbContextFactory<Applicati
     public ApplicationDbContext CreateDbContext(string[] args)
     {
         var optionsBuilder = new DbContextOptionsBuilder<ApplicationDbContext>();
-        // Kết nối tới SQLEXPRESS
         optionsBuilder.UseSqlServer("Server=.\\SQLEXPRESS;Database=MedicalAppointmentDb;Trusted_Connection=True;TrustServerCertificate=True;MultipleActiveResultSets=true");
         return new ApplicationDbContext(optionsBuilder.Options);
     }

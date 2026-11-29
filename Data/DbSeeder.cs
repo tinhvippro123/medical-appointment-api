@@ -139,7 +139,6 @@ public static class DbSeeder
 
         var doctors = new List<Doctor>
         {
-            // 7 bác sĩ Nội tổng quát (đủ test phân trang Trang chủ, Admin, và Bác sĩ liên quan >= 6)
             new()
             {
                 FullName = "Nguyễn Minh Quân",
@@ -232,7 +231,6 @@ public static class DbSeeder
                 IsActive = true
             },
 
-            // 5 bác sĩ đại diện cho 5 chuyên khoa còn lại
             new()
             {
                 FullName = "Huỳnh Gia Huy",

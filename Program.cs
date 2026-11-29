@@ -14,13 +14,11 @@ using Microsoft.IdentityModel.Tokens;
 
 var builder = WebApplication.CreateBuilder(args);
 
-// Add services to the container.
 builder.Services.AddOpenApi();
 builder.Services.AddEndpointsApiExplorer();
 builder.Services.AddSwaggerGen();
 builder.Services.AddControllers();
 
-// Rate limiting bảo vệ các endpoint xác thực khỏi brute-force / spam OTP
 builder.Services.AddRateLimiter(options =>
 {
     options.RejectionStatusCode = StatusCodes.Status429TooManyRequests;
@@ -47,7 +45,6 @@ builder.Services.AddRateLimiter(options =>
             }));
 });
 
-// CORS cho Local Development
 builder.Services.AddCors(options => options.AddPolicy("LocalDevelopment", policy =>
     policy.SetIsOriginAllowed(origin => Uri.TryCreate(origin, UriKind.Absolute, out var uri)
         && uri.IsLoopback).AllowAnyHeader().AllowAnyMethod()));
@@ -56,7 +53,6 @@ builder.Services.AddExceptionHandler<GlobalExceptionHandler>();
 builder.Services.AddProblemDetails();
 builder.Services.AddHttpClient();
 
-// --- Dependency Injection ---
 builder.Services.AddSingleton<IOtpService, OtpService>();
 builder.Services.AddScoped<IEmailService, EmailService>();
 builder.Services.AddScoped<IJwtProvider, JwtProvider>();
@@ -76,7 +72,6 @@ builder.Services.AddScoped<IOrderService, OrderService>();
 builder.Services.AddScoped<IPaymentService, PaymentService>();
 builder.Services.AddSingleton<MedicalAppointment.API.Helpers.ImageStorageHelper>();
 
-// Configure EF Core DbContext
 builder.Services.AddDbContext<ApplicationDbContext>(options =>
     options.UseSqlServer(builder.Configuration.GetConnectionString("DefaultConnection")));
 
@@ -93,7 +88,6 @@ if (string.IsNullOrWhiteSpace(jwtKey))
     }
 }
 
-// Cấu hình JWT Authentication
 builder.Services.AddAuthentication(options =>
 {
     options.DefaultAuthenticateScheme = JwtBearerDefaults.AuthenticationScheme;
@@ -123,13 +117,12 @@ if (app.Environment.IsDevelopment())
     app.UseCors("LocalDevelopment");
 }
 
-app.UseStaticFiles(); // Phục vụ file ảnh từ wwwroot
+app.UseStaticFiles();
 
 app.UseRateLimiter();
 app.UseAuthentication();
 app.UseAuthorization();
 
-// Configure the HTTP request pipeline.
 if (app.Environment.IsDevelopment())
 {
     app.MapOpenApi();
@@ -137,7 +130,6 @@ if (app.Environment.IsDevelopment())
     app.UseSwaggerUI();
 }
 
-// Tự động chạy Migration và nạp dữ liệu mẫu ban đầu khi khởi động server
 try
 {
     using var scope = app.Services.CreateScope();

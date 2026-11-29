@@ -4,7 +4,6 @@ using MedicalAppointment.API.Entities;
 namespace MedicalAppointment.API.Data;
 public class ApplicationDbContext(DbContextOptions<ApplicationDbContext> options) : DbContext(options)
 {
-    // --- 11 DbSets ---
     public DbSet<Role> Roles { get; set; }
     public DbSet<User> Users { get; set; }
     public DbSet<Department> Departments { get; set; }
@@ -17,7 +16,6 @@ public class ApplicationDbContext(DbContextOptions<ApplicationDbContext> options
     public DbSet<Order> Orders { get; set; }
     public DbSet<OrderDetail> OrderDetails { get; set; }
 
-    // Tự động cập nhật UpdatedAt khi sửa dữ liệu
     public override int SaveChanges()
     {
         var entries = ChangeTracker.Entries<BaseEntity>();
@@ -35,7 +33,6 @@ public class ApplicationDbContext(DbContextOptions<ApplicationDbContext> options
         return base.SaveChanges();
     }
 
-    // Tự động cập nhật UpdatedAt khi sửa dữ liệu (phiên bản Async)
     public override Task<int> SaveChangesAsync(CancellationToken cancellationToken = default)
     {
         var entries = ChangeTracker.Entries<BaseEntity>();
@@ -53,12 +50,10 @@ public class ApplicationDbContext(DbContextOptions<ApplicationDbContext> options
         return base.SaveChangesAsync(cancellationToken);
     }
 
-    // Cấu hình chi tiết cho từng bảng trong Database
     protected override void OnModelCreating(ModelBuilder modelBuilder)
     {
         base.OnModelCreating(modelBuilder);
 
-        // --- ROLE ---
         modelBuilder.Entity<Role>(entity =>
         {
             entity.HasKey(r => r.Id);
@@ -66,14 +61,12 @@ public class ApplicationDbContext(DbContextOptions<ApplicationDbContext> options
             entity.Property(r => r.Key).IsRequired().HasMaxLength(50);
             entity.Property(r => r.Name).IsRequired().HasMaxLength(100);
 
-            // Seed Data: Tạo sẵn 2 role mặc định khi chạy Migration
             entity.HasData(
                 new Role { Id = 1, Key = "ADMIN", Name = "Quản trị viên", Description = "Toàn quyền hệ thống", CreatedAt = new DateTime(2026, 1, 1, 0, 0, 0, DateTimeKind.Utc) },
                 new Role { Id = 2, Key = "PATIENT", Name = "Bệnh nhân", Description = "Người dùng đặt lịch", CreatedAt = new DateTime(2026, 1, 1, 0, 0, 0, DateTimeKind.Utc) }
             );
         });
 
-        // --- USER ---
         modelBuilder.Entity<User>(entity =>
         {
             entity.HasKey(u => u.Id);
@@ -91,7 +84,6 @@ public class ApplicationDbContext(DbContextOptions<ApplicationDbContext> options
                 .OnDelete(DeleteBehavior.Restrict);
         });
 
-        // --- DEPARTMENT ---
         modelBuilder.Entity<Department>(entity =>
         {
             entity.HasKey(d => d.Id);
@@ -101,7 +93,6 @@ public class ApplicationDbContext(DbContextOptions<ApplicationDbContext> options
             entity.Property(d => d.IsActive).HasDefaultValue(true);
             });
 
-        // --- ROOM ---
         modelBuilder.Entity<Room>(entity =>
         {
             entity.HasKey(r => r.Id);
@@ -114,7 +105,6 @@ public class ApplicationDbContext(DbContextOptions<ApplicationDbContext> options
                 .OnDelete(DeleteBehavior.Restrict);
             });
 
-        // --- DOCTOR ---
         modelBuilder.Entity<Doctor>(entity =>
         {
             entity.HasKey(d => d.Id);
@@ -133,7 +123,6 @@ public class ApplicationDbContext(DbContextOptions<ApplicationDbContext> options
                 .OnDelete(DeleteBehavior.SetNull);
             });
 
-        // --- DOCTOR SCHEDULE ---
         modelBuilder.Entity<DoctorSchedule>(entity =>
         {
             entity.HasKey(ds => ds.Id);
@@ -145,7 +134,6 @@ public class ApplicationDbContext(DbContextOptions<ApplicationDbContext> options
                 .OnDelete(DeleteBehavior.Cascade);
             });
 
-        // --- DOCTOR DAY OFF ---
         modelBuilder.Entity<DoctorDayOff>(entity =>
             {
                 entity.HasKey(ddo => ddo.Id);
@@ -158,7 +146,6 @@ public class ApplicationDbContext(DbContextOptions<ApplicationDbContext> options
                 .OnDelete(DeleteBehavior.Cascade);
             });
 
-        // --- PATIENT PROFILE ---
         modelBuilder.Entity<PatientProfile>(entity =>
         {
             entity.HasKey(pp => pp.Id);
@@ -176,7 +163,6 @@ public class ApplicationDbContext(DbContextOptions<ApplicationDbContext> options
                 .OnDelete(DeleteBehavior.Cascade);
             });
 
-        // --- CART ITEM ---
         modelBuilder.Entity<CartItem>(entity =>
         {
             entity.HasKey(ci => ci.Id);
@@ -198,7 +184,6 @@ public class ApplicationDbContext(DbContextOptions<ApplicationDbContext> options
                 .OnDelete(DeleteBehavior.Restrict);
         });
 
-        // --- ORDER ---
         modelBuilder.Entity<Order>(entity =>
         {
             entity.HasKey(o => o.Id);
@@ -215,7 +200,6 @@ public class ApplicationDbContext(DbContextOptions<ApplicationDbContext> options
                 .OnDelete(DeleteBehavior.Restrict);
             });
 
-        // --- ORDER DETAIL ---
         modelBuilder.Entity<OrderDetail>(entity =>
         {
             entity.HasKey(od => od.Id);
@@ -241,4 +225,3 @@ public class ApplicationDbContext(DbContextOptions<ApplicationDbContext> options
         });
     }
 }
-

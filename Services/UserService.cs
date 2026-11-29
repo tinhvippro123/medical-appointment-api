@@ -226,7 +226,6 @@ public class UserService(ApplicationDbContext context, IPasswordHasher passwordH
             throw new BadRequestException(ErrorCode.CANNOT_DISABLE_SELF);
         }
 
-        // Xóa mềm: khóa tài khoản để giữ toàn vẹn lịch sử đơn hàng & hồ sơ khám
         user.IsActive = false;
         await context.SaveChangesAsync();
     }

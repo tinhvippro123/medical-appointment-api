@@ -9,8 +9,6 @@ public class Department : BaseEntity
     public decimal ConsultationFee { get; set; }
     public bool IsActive { get; set; } = true;
 
-    // Navigation
     public ICollection<Room> Rooms { get; set; } = [];
     public ICollection<Doctor> Doctors { get; set; } = [];
 }
-

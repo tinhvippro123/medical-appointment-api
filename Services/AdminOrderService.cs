@@ -43,7 +43,6 @@ public class AdminOrderService(ApplicationDbContext context) : IAdminOrderServic
             }
         }
 
-        // Quy đổi khoảng ngày Việt Nam (UTC+7) sang mốc UTC lưu trong CreatedAt
         if (query.FromDate.HasValue)
         {
             var fromUtc = DateTime.SpecifyKind(query.FromDate.Value.Date.AddHours(-7), DateTimeKind.Utc);
@@ -167,7 +166,6 @@ public class AdminOrderService(ApplicationDbContext context) : IAdminOrderServic
             throw new BadRequestException(ErrorCode.INVALID_ORDER_STATUS_TRANSITION);
         }
 
-        // Chặn xác nhận/hoàn thành đơn thanh toán trực tuyến (VNPay/VietQR) khi chưa thanh toán
         var isCashOrder = string.Equals(order.PaymentMethod, "Cash", StringComparison.OrdinalIgnoreCase);
         var isPaidOrder = string.Equals(order.PaymentStatus, "Paid", StringComparison.OrdinalIgnoreCase);
 

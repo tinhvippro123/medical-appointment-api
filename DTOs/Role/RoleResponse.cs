@@ -10,5 +10,4 @@ public class RoleResponse
     public DateTime CreatedAt{set; get;}
     public DateTime? UpdatedAt{set; get;}
 
-
 }

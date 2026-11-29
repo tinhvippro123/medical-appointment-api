@@ -45,7 +45,7 @@ public class DoctorScheduleService(ApplicationDbContext context) : IDoctorSchedu
                          && ds.DayOfWeek == request.DayOfWeek!.Value 
                          && request.StartTime!.Value < ds.EndTime 
                          && request.EndTime!.Value > ds.StartTime);
-                         
+
         if (hasConflict)
         {
             throw new BadRequestException(ErrorCode.DOCTOR_SCHEDULE_CONFLICT);
@@ -123,7 +123,6 @@ public class DoctorScheduleService(ApplicationDbContext context) : IDoctorSchedu
             }
         }
 
-        // Chặn đổi thứ hoặc thu hẹp ca làm việc nếu đã có lịch hẹn tương lai nằm trong ca cũ mà không còn khớp ca mới
         if (await HasAffectedFutureOrdersAsync(
                 schedule.DoctorId,
                 schedule.DayOfWeek,
@@ -139,7 +138,7 @@ public class DoctorScheduleService(ApplicationDbContext context) : IDoctorSchedu
         schedule.DayOfWeek = newDayOfWeek;
         schedule.StartTime = newStart;
         schedule.EndTime = newEnd;
-        
+
         if (request.MaxPatients.HasValue)
         {
             schedule.MaxPatients = request.MaxPatients.Value;

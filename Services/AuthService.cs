@@ -41,7 +41,6 @@ public class AuthService(
         var existingByPhone = await context.Users.FirstOrDefaultAsync(u => u.Phone == phone);
         if (existingByPhone != null)
         {
-            // Chỉ cho phép đăng ký lại nếu tài khoản mới tạo đang chờ xác thực email (chưa từng cập nhật/khóa bởi Admin và chưa có dữ liệu)
             var canReusePending = normalizedEmail != null &&
                 !existingByPhone.IsActive &&
                 existingByPhone.Email != null &&
@@ -425,7 +424,6 @@ public class AuthService(
             ? null
             : verified.AvatarUrl.Trim();
 
-        // Ưu tiên khớp bằng ProviderUserId đã được provider xác thực
         User? user = providerKey switch
         {
             "google" => await context.Users.Include(u => u.Role).FirstOrDefaultAsync(u => u.GoogleId == socialId),
@@ -434,7 +432,6 @@ public class AuthService(
             _ => null
         };
 
-        // Chỉ liên kết theo Email khi provider xác nhận email_verified = true và không tự liên kết tài khoản ADMIN
         if (user == null && normalizedEmail != null && verified.IsEmailVerified)
         {
             var existingByEmail = await context.Users.Include(u => u.Role)
@@ -486,7 +483,6 @@ public class AuthService(
             var patientRole = await context.Roles.FirstOrDefaultAsync(r => r.Key == "PATIENT")
                 ?? throw new Exception("Role PATIENT không tồn tại trong DB.");
 
-            // Nếu email chưa verify bị trùng với user khác trong DB thì không gán email để tránh lỗi unique index
             string? emailForNewUser = normalizedEmail;
             if (emailForNewUser != null &&
                 await context.Users.AnyAsync(u => u.Email != null && u.Email.ToLower() == emailForNewUser))
@@ -574,7 +570,6 @@ public class AuthService(
                     throw new BadRequestException(ErrorCode.SOCIAL_TOKEN_INVALID);
                 }
 
-                // Chỉ tin email do Google trả về (không lấy request.Email từ client)
                 var email = GetJsonString(root, "email");
                 var isEmailVerified = IsJsonTrue(root, "email_verified");
                 var name = GetJsonString(root, "name") ?? email ?? "Người dùng Google";
@@ -629,7 +624,6 @@ public class AuthService(
                 var http = httpClientFactory.CreateClient();
                 var token = request.AccessToken.Trim();
 
-                // Xác minh access token thuộc đúng Facebook AppId của hệ thống (nếu đã cấu hình)
                 var expectedAppId = configuration["SocialAuth:Facebook:AppId"]?.Trim();
                 if (!string.IsNullOrWhiteSpace(expectedAppId))
                 {
@@ -673,7 +667,6 @@ public class AuthService(
                     avatar = GetJsonString(dataObj, "url");
                 }
 
-                // Không tự link tài khoản có sẵn bằng email từ Facebook (chỉ khớp qua FacebookId)
                 return new VerifiedSocialIdentity(fbId, name, email, false, avatar);
             }
             catch (Exception ex) when (ex is HttpRequestException or JsonException or TaskCanceledException)
@@ -771,7 +764,6 @@ public class AuthService(
                     avatar = GetJsonString(dataObj, "url");
                 }
 
-                // Zalo không cung cấp email/SĐT đã xác thực — tuyệt đối không tin dữ liệu client tự khai báo
                 return new VerifiedSocialIdentity(zaloId, name, null, false, avatar);
             }
         }

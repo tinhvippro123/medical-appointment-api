@@ -14,7 +14,6 @@ public class DepartmentService(ApplicationDbContext context, IWebHostEnvironment
     private readonly ApplicationDbContext _context = context;
     private readonly IWebHostEnvironment _env = env;
 
-    // Lấy danh sách chuyên khoa (chỉ IsActive = true)
     public async Task<List<DepartmentDto>> GetAllAsync()
     {
         var departments = await _context.Departments
@@ -25,7 +24,6 @@ public class DepartmentService(ApplicationDbContext context, IWebHostEnvironment
         return departments.Select(ToDto).ToList();
     }
 
-    // Lấy chi tiết 1 chuyên khoa theo Id
     public async Task<DepartmentDto> GetByIdAsync(int id)
     {
         var d = await _context.Departments
@@ -37,7 +35,6 @@ public class DepartmentService(ApplicationDbContext context, IWebHostEnvironment
         return ToDto(d);
     }
 
-    // Lấy danh sách bác sĩ theo chuyên khoa (chỉ IsActive = true, có phân trang)
     public async Task<PagedResult<DoctorResponse>> GetDoctorsAsync(int departmentId, int page, int pageSize)
     {
         var department = await _context.Departments
@@ -97,7 +94,6 @@ public class DepartmentService(ApplicationDbContext context, IWebHostEnvironment
         };
     }
 
-    // Tạo mới chuyên khoa
     public async Task<DepartmentDto> CreateAsync(CreateDepartmentDto dto)
     {
         var trimmedName = dto.Name.Trim();
@@ -108,11 +104,9 @@ public class DepartmentService(ApplicationDbContext context, IWebHostEnvironment
         {
             if (department.IsActive)
             {
-                // Đã có và đang hoạt động -> lỗi trùng tên
                 throw new BadRequestException(ErrorCode.DEPARTMENT_NAME_EXISTS);
             }
-            
-            // Đã có nhưng bị xóa mềm -> Khôi phục
+
             department.IsActive = true;
             department.ConsultationFee = dto.ConsultationFee!.Value;
             department.Description = string.IsNullOrWhiteSpace(dto.Description) ? null : dto.Description.Trim();
@@ -120,7 +114,6 @@ public class DepartmentService(ApplicationDbContext context, IWebHostEnvironment
         }
         else
         {
-            // Chưa có -> Tạo mới hoàn toàn
             department = new Department
             {
                 Name = trimmedName,
@@ -136,7 +129,6 @@ public class DepartmentService(ApplicationDbContext context, IWebHostEnvironment
         return ToDto(department);
     }
 
-    // Cập nhật chuyên khoa
     public async Task<DepartmentDto> UpdateAsync(int id, UpdateDepartmentDto dto)
     {
         var department = await _context.Departments.FindAsync(id);
@@ -145,7 +137,6 @@ public class DepartmentService(ApplicationDbContext context, IWebHostEnvironment
 
         var trimmedName = dto.Name.Trim();
 
-        // Kiểm tra trùng tên (trừ chính nó, tính cả những khoa đã xóa mềm để tránh lỗi Unique Index của DB)
         var exists = await _context.Departments
             .AnyAsync(d => d.Name == trimmedName && d.Id != id);
         if (exists)
@@ -161,14 +152,12 @@ public class DepartmentService(ApplicationDbContext context, IWebHostEnvironment
         return ToDto(department);
     }
 
-    // Xóa mềm chuyên khoa (IsActive = false) + xóa file ảnh kèm theo
     public async Task DeleteAsync(int id)
     {
         var department = await _context.Departments.FindAsync(id);
         if (department == null || !department.IsActive)
             throw new NotFoundException(ErrorCode.DEPARTMENT_NOT_FOUND);
 
-        // Kiểm tra xem khoa còn bác sĩ nào đang hoạt động không
         var hasDoctors = await _context.Doctors
             .AnyAsync(d => d.DepartmentId == id && d.IsActive);
         if (hasDoctors)
@@ -181,14 +170,12 @@ public class DepartmentService(ApplicationDbContext context, IWebHostEnvironment
         DeleteLocalImage(oldImageUrl);
     }
 
-    // Upload ảnh mới cho chuyên khoa
     public async Task<DepartmentDto> UploadImageAsync(int id, IFormFile file)
     {
         var department = await _context.Departments.FindAsync(id);
         if (department == null || !department.IsActive)
             throw new NotFoundException(ErrorCode.DEPARTMENT_NOT_FOUND);
 
-        // Validate file: chỉ cho phép .jpg, .jpeg, .png và < 5MB
         if (file == null || file.Length == 0 || file.Length > 5 * 1024 * 1024)
             throw new BadRequestException(ErrorCode.DEPARTMENT_IMAGE_INVALID);
 
@@ -198,7 +185,6 @@ public class DepartmentService(ApplicationDbContext context, IWebHostEnvironment
             throw new BadRequestException(ErrorCode.DEPARTMENT_IMAGE_INVALID);
         }
 
-        // Kiểm tra phần đầu file để tránh nhận file văn bản đổi đuôi thành ảnh.
         var header = new byte[8];
         using (var input = file.OpenReadStream())
         {
@@ -211,7 +197,6 @@ public class DepartmentService(ApplicationDbContext context, IWebHostEnvironment
                 throw new BadRequestException(ErrorCode.DEPARTMENT_IMAGE_INVALID);
         }
 
-        // Lưu file mới vào wwwroot/images/departments/{tên_file}
         var folder = GetImageFolder();
         if (!Directory.Exists(folder))
         {
@@ -237,13 +222,11 @@ public class DepartmentService(ApplicationDbContext context, IWebHostEnvironment
             throw;
         }
 
-        // Chỉ xóa ảnh cũ sau khi lưu ảnh mới và database thành công.
         DeleteLocalImage(oldImageUrl);
 
         return ToDto(department);
     }
 
-    // Xóa ảnh của chuyên khoa
     public async Task<DepartmentDto> DeleteImageAsync(int id)
     {
         var department = await _context.Departments.FindAsync(id);
@@ -272,7 +255,6 @@ public class DepartmentService(ApplicationDbContext context, IWebHostEnvironment
         CreatedAt = d.CreatedAt,
         UpdatedAt = d.UpdatedAt
     };
-    // Chỉ lưu URL, không tải ảnh từ website khác về server.
     public async Task<DepartmentDto> SetImageUrlAsync(int id, string imageUrl)
     {
         if (string.IsNullOrWhiteSpace(imageUrl))
@@ -304,7 +286,6 @@ public class DepartmentService(ApplicationDbContext context, IWebHostEnvironment
     private void DeleteLocalImage(string? imageUrl)
     {
         const string prefix = "/images/departments/";
-        // URL bên ngoài không phải file trên server. Chỉ xóa file trực tiếp trong thư mục ảnh.
         if (imageUrl == null || !imageUrl.StartsWith(prefix, StringComparison.Ordinal)) return;
         var fileName = imageUrl[prefix.Length..];
         if (string.IsNullOrEmpty(fileName) || fileName.Contains('/') || fileName.Contains('\\')

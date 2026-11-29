@@ -7,7 +7,5 @@ public class DoctorDayOff : BaseEntity
     public DateTime Date { get; set; }
     public string? Reason { get; set; }
 
-    // Navigation
     public Doctor Doctor { get; set; } = null!;
 }
-

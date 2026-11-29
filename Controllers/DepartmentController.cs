@@ -11,7 +11,6 @@ public class DepartmentController(IDepartmentService departmentService) : Contro
 {
     private readonly IDepartmentService _departmentService = departmentService;
 
-    // GET /api/departments — Danh sách chuyên khoa
     [HttpGet]
     public async Task<IActionResult> GetAll()
     {
@@ -19,7 +18,6 @@ public class DepartmentController(IDepartmentService departmentService) : Contro
         return Ok(departments);
     }
 
-    // GET /api/departments/{id} — Chi tiết 1 chuyên khoa
     [HttpGet("{id}")]
     public async Task<IActionResult> GetById(int id)
     {
@@ -27,7 +25,6 @@ public class DepartmentController(IDepartmentService departmentService) : Contro
         return Ok(department);
     }
 
-    // GET /api/departments/{id}/doctors?page=1&pageSize=10 — Danh sách bác sĩ theo chuyên khoa
     [HttpGet("{id}/doctors")]
     public async Task<IActionResult> GetDoctors(int id, [FromQuery] int page = 1, [FromQuery] int pageSize = 10)
     {
@@ -35,7 +32,6 @@ public class DepartmentController(IDepartmentService departmentService) : Contro
         return Ok(result);
     }
 
-    // POST /api/departments — Thêm mới (ADMIN only)
     [HttpPost]
     [Authorize(Roles = "ADMIN")]
     public async Task<IActionResult> Create(CreateDepartmentDto dto)
@@ -44,7 +40,6 @@ public class DepartmentController(IDepartmentService departmentService) : Contro
         return CreatedAtAction(nameof(GetById), new { id = department.Id }, department);
     }
 
-    // PUT /api/departments/{id} — Sửa (ADMIN only)
     [HttpPut("{id}")]
     [Authorize(Roles = "ADMIN")]
     public async Task<IActionResult> Update(int id,UpdateDepartmentDto dto)
@@ -53,7 +48,6 @@ public class DepartmentController(IDepartmentService departmentService) : Contro
         return Ok(department);
     }
 
-    // DELETE /api/departments/{id} — Xóa (ADMIN only)
     [HttpDelete("{id}")]
     [Authorize(Roles = "ADMIN")]
     public async Task<IActionResult> Delete(int id)
@@ -62,7 +56,6 @@ public class DepartmentController(IDepartmentService departmentService) : Contro
         return NoContent();
     }
 
-    // POST /api/departments/{id}/image — Upload ảnh chuyên khoa (ADMIN only)
     [HttpPost("{id}/image")]
     [Authorize(Roles = "ADMIN")]
     [Consumes("multipart/form-data")]
@@ -73,7 +66,6 @@ public class DepartmentController(IDepartmentService departmentService) : Contro
         return Ok(department);
     }
 
-    // Gallery và camera gửi file vào endpoint trên; URL gửi JSON vào endpoint này.
     [HttpPost("{id}/image/url")]
     [Authorize(Roles = "ADMIN")]
     public async Task<IActionResult> SetImageUrl(int id, [FromBody] DepartmentImageUrlDto dto)
@@ -82,7 +74,6 @@ public class DepartmentController(IDepartmentService departmentService) : Contro
         return Ok(department);
     }
 
-    // DELETE /api/departments/{id}/image — Xóa ảnh chuyên khoa (ADMIN only)
     [HttpDelete("{id}/image")]
     [Authorize(Roles = "ADMIN")]
     public async Task<IActionResult> DeleteImage(int id)
@@ -91,4 +82,3 @@ public class DepartmentController(IDepartmentService departmentService) : Contro
         return Ok(department);
     }
 }
-

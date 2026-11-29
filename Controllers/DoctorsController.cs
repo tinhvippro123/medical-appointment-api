@@ -18,7 +18,6 @@ public class DoctorsController(IDoctorService doctorService) : ControllerBase
         return Ok(result);
     }
 
-    // Đặt route tĩnh "search" tách biệt khỏi "{id:int}"
     [HttpGet("search")]
     public async Task<IActionResult> Search([FromQuery] DoctorSearchQueryParameters query)
     {

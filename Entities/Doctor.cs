@@ -14,7 +14,6 @@ public class Doctor : BaseEntity
     public int ExperienceYears { get; set; }
     public bool IsActive { get; set; } = true;
 
-    // Navigation
     public Department Department { get; set; } = null!;
     public Room? Room { get; set; }
     public ICollection<DoctorSchedule> Schedules { get; set; } = [];
@@ -22,4 +21,3 @@ public class Doctor : BaseEntity
     public ICollection<CartItem> CartItems { get; set; } = [];
     public ICollection<OrderDetail> OrderDetails { get; set; } = [];
 }
-

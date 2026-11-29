@@ -79,7 +79,6 @@ public class PaymentsController(
             return Unauthorized();
         }
 
-        // Chỉ cho phép xác nhận mô phỏng trong môi trường Development hoặc bởi ADMIN đối soát
         if (!hostEnvironment.IsDevelopment() && !IsAdminUser())
         {
             return Forbid();

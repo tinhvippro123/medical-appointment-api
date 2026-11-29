@@ -14,10 +14,8 @@ public class SocialLoginRequest
 
     public string? OAuthCode { get; set; }
 
-    // PKCE verifier đi kèm OAuthCode của Zalo OAuth v4
     public string? CodeVerifier { get; set; }
 
-    // Chỉ dùng cho kiểm thử trong môi trường Development
     [StringLength(128)]
     public string? ProviderUserId { get; set; }
 

@@ -346,7 +346,6 @@ public class PaymentService(
 
     private static int? ParseOrderIdFromTxnRef(string txnRef)
     {
-        // Định dạng: VNP{orderId}_{timestamp} hoặc VQR{orderId}_{timestamp}
         if (txnRef.Length <= 3)
         {
             return null;

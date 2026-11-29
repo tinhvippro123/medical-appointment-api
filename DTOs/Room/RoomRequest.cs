@@ -2,7 +2,6 @@ using System.ComponentModel.DataAnnotations;
 
 namespace MedicalAppointment.API.DTOs.Room;
 
-// Dùng chung cho thêm và sửa phòng.
 public class RoomRequest
 {
     [Required(ErrorMessage = "Số phòng không được để trống.")]

@@ -22,51 +22,6 @@ namespace MedicalAppointment.API.Migrations
 
             SqlServerModelBuilderExtensions.UseIdentityColumns(modelBuilder);
 
-            modelBuilder.Entity("MedicalAppointment.API.Entities.CartItem", b =>
-                {
-                    b.Property<int>("Id")
-                        .ValueGeneratedOnAdd()
-                        .HasColumnType("int");
-
-                    SqlServerPropertyBuilderExtensions.UseIdentityColumn(b.Property<int>("Id"));
-
-                    b.Property<DateTime>("AppointmentDate")
-                        .HasColumnType("datetime2");
-
-                    b.Property<DateTime>("CreatedAt")
-                        .HasColumnType("datetime2");
-
-                    b.Property<int>("DoctorId")
-                        .HasColumnType("int");
-
-                    b.Property<string>("Note")
-                        .HasColumnType("nvarchar(max)");
-
-                    b.Property<int>("PatientProfileId")
-                        .HasColumnType("int");
-
-                    b.Property<string>("TimeSlot")
-                        .IsRequired()
-                        .HasMaxLength(20)
-                        .HasColumnType("nvarchar(20)");
-
-                    b.Property<DateTime?>("UpdatedAt")
-                        .HasColumnType("datetime2");
-
-                    b.Property<int>("UserId")
-                        .HasColumnType("int");
-
-                    b.HasKey("Id");
-
-                    b.HasIndex("DoctorId");
-
-                    b.HasIndex("PatientProfileId");
-
-                    b.HasIndex("UserId");
-
-                    b.ToTable("CartItems");
-                });
-
             modelBuilder.Entity("MedicalAppointment.API.Entities.Department", b =>
                 {
                     b.Property<int>("Id")
@@ -561,33 +516,6 @@ namespace MedicalAppointment.API.Migrations
                     b.ToTable("Users");
                 });
 
-            modelBuilder.Entity("MedicalAppointment.API.Entities.CartItem", b =>
-                {
-                    b.HasOne("MedicalAppointment.API.Entities.Doctor", "Doctor")
-                        .WithMany("CartItems")
-                        .HasForeignKey("DoctorId")
-                        .OnDelete(DeleteBehavior.Restrict)
-                        .IsRequired();
-
-                    b.HasOne("MedicalAppointment.API.Entities.PatientProfile", "PatientProfile")
-                        .WithMany("CartItems")
-                        .HasForeignKey("PatientProfileId")
-                        .OnDelete(DeleteBehavior.Restrict)
-                        .IsRequired();
-
-                    b.HasOne("MedicalAppointment.API.Entities.User", "User")
-                        .WithMany("CartItems")
-                        .HasForeignKey("UserId")
-                        .OnDelete(DeleteBehavior.Cascade)
-                        .IsRequired();
-
-                    b.Navigation("Doctor");
-
-                    b.Navigation("PatientProfile");
-
-                    b.Navigation("User");
-                });
-
             modelBuilder.Entity("MedicalAppointment.API.Entities.Doctor", b =>
                 {
                     b.HasOne("MedicalAppointment.API.Entities.Department", "Department")
@@ -708,8 +636,6 @@ namespace MedicalAppointment.API.Migrations
 
             modelBuilder.Entity("MedicalAppointment.API.Entities.Doctor", b =>
                 {
-                    b.Navigation("CartItems");
-
                     b.Navigation("DayOffs");
 
                     b.Navigation("OrderDetails");
@@ -724,8 +650,6 @@ namespace MedicalAppointment.API.Migrations
 
             modelBuilder.Entity("MedicalAppointment.API.Entities.PatientProfile", b =>
                 {
-                    b.Navigation("CartItems");
-
                     b.Navigation("OrderDetails");
                 });
 
@@ -741,8 +665,6 @@ namespace MedicalAppointment.API.Migrations
 
             modelBuilder.Entity("MedicalAppointment.API.Entities.User", b =>
                 {
-                    b.Navigation("CartItems");
-
                     b.Navigation("Orders");
 
                     b.Navigation("PatientProfiles");

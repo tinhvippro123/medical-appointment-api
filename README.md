@@ -12,11 +12,11 @@ REST API Backend cho hệ thống đặt lịch khám bệnh (ASP.NET Core 10 + 
 
 ```text
 medical-appointment-api/
-├── Controllers/     # API Controllers (Auth, Users, Roles, Departments, Rooms, Doctors, Orders, Payments, Cart, PatientProfiles)
+├── Controllers/     # API Controllers (Auth, Users, Roles, Departments, Rooms, Doctors, Orders, Payments, PatientProfiles)
 ├── Data/            # ApplicationDbContext và DbSeeder
-├── Database/        # MedicalAppointmentDb.sql (script tạo DB, 11 bảng & dữ liệu mẫu cho SSMS)
+├── Database/        # MedicalAppointmentDb.sql (script tạo DB, 10 bảng & dữ liệu mẫu cho SSMS)
 ├── DTOs/            # Request / Response models
-├── Entities/        # 11 Entity tương ứng 11 bảng trong SQL Server
+├── Entities/        # 10 Entity tương ứng 10 bảng trong SQL Server
 ├── Exceptions/      # Custom exceptions & mã lỗi ErrorCode
 ├── Helpers/         # Lưu ảnh trong wwwroot/images
 ├── Middlewares/     # GlobalExceptionHandler
@@ -30,7 +30,7 @@ medical-appointment-api/
 
 ## Cơ sở dữ liệu
 
-Hệ thống gồm **11 bảng**: `Roles`, `Users`, `Departments`, `Rooms`, `Doctors`, `DoctorSchedules`, `DoctorDayOffs`, `PatientProfiles`, `CartItems`, `Orders`, `OrderDetails`.
+Hệ thống gồm **10 bảng**: `Roles`, `Users`, `Departments`, `Rooms`, `Doctors`, `DoctorSchedules`, `DoctorDayOffs`, `PatientProfiles`, `Orders`, `OrderDetails`.
 
 Có thể khởi tạo theo 2 cách:
 1. Tự động qua EF Core Migration & `DbSeeder` khi chạy `dotnet run`.
@@ -53,6 +53,6 @@ Tài khoản mẫu mặc định sau khi seed:
 - **Auth (`/api/auth`):** `register`, `login`, `social-login`, `verify-email`, `forgot-password`, `reset-password`, `change-password`, `verify-password`, `me`, `logout`
 - **Quản lý hệ thống (`/api/users`, `/api/roles`, `/api/admin/orders`):** quản lý người dùng, vai trò, đơn đặt lịch (Admin)
 - **Danh mục & Lịch khám (`/api/departments`, `/api/rooms`, `/api/doctors`, `/api/doctors/{id}/day-offs`, `/api/doctors/{id}/schedules`):** tra cứu công khai và CRUD dành cho Admin
-- **Đặt lịch & Thanh toán (`/api/patient-profiles`, `/api/cart`, `/api/orders`, `/api/payments`):** quản lý hồ sơ bệnh nhân, giỏ hàng, đặt lịch và thanh toán VNPay / VietQR
+- **Đặt lịch & Thanh toán (`/api/patient-profiles`, `/api/orders`, `/api/payments`):** quản lý hồ sơ bệnh nhân, đặt lịch và thanh toán VNPay / VietQR
 
 Tham khảo thêm: [Tài liệu Rooms API](docs/rooms-api.md)

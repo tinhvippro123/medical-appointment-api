@@ -12,7 +12,6 @@ public class ApplicationDbContext(DbContextOptions<ApplicationDbContext> options
     public DbSet<DoctorSchedule> DoctorSchedules { get; set; }
     public DbSet<DoctorDayOff> DoctorDayOffs { get; set; }
     public DbSet<PatientProfile> PatientProfiles { get; set; }
-    public DbSet<CartItem> CartItems { get; set; }
     public DbSet<Order> Orders { get; set; }
     public DbSet<OrderDetail> OrderDetails { get; set; }
 
@@ -162,27 +161,6 @@ public class ApplicationDbContext(DbContextOptions<ApplicationDbContext> options
                 .HasForeignKey(pp => pp.UserId)
                 .OnDelete(DeleteBehavior.Cascade);
             });
-
-        modelBuilder.Entity<CartItem>(entity =>
-        {
-            entity.HasKey(ci => ci.Id);
-            entity.Property(ci => ci.TimeSlot).IsRequired().HasMaxLength(20);
-
-            entity.HasOne(ci => ci.User)
-                .WithMany(u => u.CartItems)
-                .HasForeignKey(ci => ci.UserId)
-                .OnDelete(DeleteBehavior.Cascade);
-
-            entity.HasOne(ci => ci.Doctor)
-                .WithMany(d => d.CartItems)
-                .HasForeignKey(ci => ci.DoctorId)
-                .OnDelete(DeleteBehavior.Restrict);
-
-            entity.HasOne(ci => ci.PatientProfile)
-                .WithMany(pp => pp.CartItems)
-                .HasForeignKey(ci => ci.PatientProfileId)
-                .OnDelete(DeleteBehavior.Restrict);
-        });
 
         modelBuilder.Entity<Order>(entity =>
         {

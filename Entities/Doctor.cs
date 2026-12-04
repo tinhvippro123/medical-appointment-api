@@ -18,6 +18,5 @@ public class Doctor : BaseEntity
     public Room? Room { get; set; }
     public ICollection<DoctorSchedule> Schedules { get; set; } = [];
     public ICollection<DoctorDayOff> DayOffs { get; set; } = [];
-    public ICollection<CartItem> CartItems { get; set; } = [];
     public ICollection<OrderDetail> OrderDetails { get; set; } = [];
 }

@@ -1,9 +1,15 @@
 using System.ComponentModel.DataAnnotations;
 
-namespace MedicalAppointment.API.DTOs.Cart;
+namespace MedicalAppointment.API.DTOs.Order;
 
-public class UpdateCartItemRequest : IValidatableObject
+public class CheckoutAppointmentRequest : IValidatableObject
 {
+    [Required(ErrorMessage = "Vui lòng chọn bác sĩ")]
+    public int? DoctorId { get; set; }
+
+    [Required(ErrorMessage = "Vui lòng chọn hồ sơ bệnh nhân")]
+    public int? PatientProfileId { get; set; }
+
     [Required(ErrorMessage = "Vui lòng chọn ngày khám")]
     public DateOnly? AppointmentDate { get; set; }
 

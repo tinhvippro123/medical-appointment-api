@@ -87,10 +87,9 @@ public class PatientProfileService(ApplicationDbContext context) : IPatientProfi
             .Where(p => p.Id == id && p.UserId == userId)
             .FirstOrDefaultAsync() ?? throw new NotFoundException(ErrorCode.RESOURCE_NOT_FOUND);
 
-        bool hasCartItems = await _context.CartItems.AnyAsync(c => c.PatientProfileId == id);
         bool hasOrderDetails = await _context.OrderDetails.AnyAsync(o => o.PatientProfileId == id);
 
-        if (hasCartItems || hasOrderDetails)
+        if (hasOrderDetails)
         {
             throw new BadRequestException(ErrorCode.PROFILE_IN_USE);
         }

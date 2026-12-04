@@ -38,230 +38,131 @@ public class OrderService(ApplicationDbContext dbContext) : IOrderService
 
     private async Task<OrderDetailResponse> ExecuteCheckoutAttemptAsync(int userId, CheckoutRequest request)
     {
+        if (request.Appointment == null)
+        {
+            throw new BadRequestException(ErrorCode.APPOINTMENT_REQUIRED);
+        }
+
         await using var transaction = await dbContext.Database.BeginTransactionAsync(IsolationLevel.Serializable);
 
-        List<CartItem> cartItems;
-        var isDirectAppointment = request.Appointment != null;
+        var appt = request.Appointment;
+        var doctorId = appt.DoctorId!.Value;
+        var patientProfileId = appt.PatientProfileId!.Value;
+        var appointmentDate = appt.AppointmentDate!.Value.ToDateTime(TimeOnly.MinValue);
+        var timeSlot = appt.TimeSlot.Trim();
+        var note = string.IsNullOrWhiteSpace(appt.Note) ? null : appt.Note.Trim();
 
-        if (isDirectAppointment)
+        var doctor = await dbContext.Doctors
+            .Include(d => d.Department)
+            .FirstOrDefaultAsync(d => d.Id == doctorId);
+        if (doctor == null || !doctor.IsActive || doctor.Department == null || !doctor.Department.IsActive)
         {
-            var appt = request.Appointment!;
-            var doctor = await dbContext.Doctors
-                .Include(d => d.Department)
-                .FirstOrDefaultAsync(d => d.Id == appt.DoctorId!.Value);
-            var profile = await dbContext.PatientProfiles
-                .FirstOrDefaultAsync(p => p.Id == appt.PatientProfileId!.Value);
-
-            cartItems =
-            [
-                new CartItem
-                {
-                    Id = 0,
-                    UserId = userId,
-                    DoctorId = appt.DoctorId!.Value,
-                    Doctor = doctor!,
-                    PatientProfileId = appt.PatientProfileId!.Value,
-                    PatientProfile = profile!,
-                    AppointmentDate = appt.AppointmentDate!.Value.ToDateTime(TimeOnly.MinValue),
-                    TimeSlot = appt.TimeSlot.Trim(),
-                    Note = string.IsNullOrWhiteSpace(appt.Note) ? null : appt.Note.Trim()
-                }
-            ];
-        }
-        else
-        {
-            cartItems = await dbContext.CartItems
-                .Include(ci => ci.Doctor).ThenInclude(d => d.Department)
-                .Include(ci => ci.PatientProfile)
-                .Where(ci => ci.UserId == userId)
-                .OrderBy(ci => ci.Id)
-                .ToListAsync();
+            throw new BadRequestException(ErrorCode.DOCTOR_UNAVAILABLE);
         }
 
-        if (cartItems.Count == 0)
+        var profile = await dbContext.PatientProfiles
+            .FirstOrDefaultAsync(p => p.Id == patientProfileId);
+        if (profile == null || profile.UserId != userId)
         {
-            throw new BadRequestException(ErrorCode.CART_EMPTY);
+            throw new BadRequestException(ErrorCode.INVALID_PATIENT_PROFILE);
         }
 
         var nowVn = DateTime.UtcNow.AddHours(7);
         var todayVn = DateOnly.FromDateTime(nowVn);
         var currentTimeOfDay = nowVn.TimeOfDay;
 
-        var scheduleMap = new Dictionary<int, DoctorSchedule>();
-
-        foreach (var item in cartItems)
+        var apptDateOnly = DateOnly.FromDateTime(appointmentDate);
+        if (apptDateOnly < todayVn)
         {
-            if (item.Doctor == null || !item.Doctor.IsActive || item.Doctor.Department == null || !item.Doctor.Department.IsActive)
-            {
-                throw new BadRequestException(ErrorCode.DOCTOR_UNAVAILABLE);
-            }
-
-            if (item.PatientProfile == null || item.PatientProfile.UserId != userId)
-            {
-                throw new BadRequestException(ErrorCode.INVALID_PATIENT_PROFILE);
-            }
-
-            var apptDateOnly = DateOnly.FromDateTime(item.AppointmentDate);
-            if (apptDateOnly < todayVn)
-            {
-                throw new BadRequestException(ErrorCode.APPOINTMENT_TIME_PASSED);
-            }
-
-            var (slotStart, slotEnd) = ParseSlot(item.TimeSlot);
-            if (apptDateOnly == todayVn && slotStart <= currentTimeOfDay)
-            {
-                throw new BadRequestException(ErrorCode.APPOINTMENT_TIME_PASSED);
-            }
-
-            var startOfDay = item.AppointmentDate.Date;
-            var endOfDay = startOfDay.AddDays(1);
-
-            var isOnLeave = await dbContext.DoctorDayOffs
-                .AsNoTracking()
-                .AnyAsync(ddo => ddo.DoctorId == item.DoctorId &&
-                                 ddo.Date >= startOfDay &&
-                                 ddo.Date < endOfDay);
-            if (isOnLeave)
-            {
-                throw new BadRequestException(ErrorCode.DOCTOR_ON_LEAVE);
-            }
-
-            var dayOfWeek = (int)item.AppointmentDate.DayOfWeek;
-            var schedule = await dbContext.DoctorSchedules
-                .AsNoTracking()
-                .FirstOrDefaultAsync(s => s.DoctorId == item.DoctorId &&
-                                          s.DayOfWeek == dayOfWeek &&
-                                          s.StartTime <= slotStart &&
-                                          s.EndTime >= slotEnd);
-            if (schedule == null)
-            {
-                throw new BadRequestException(ErrorCode.INVALID_TIME_SLOT);
-            }
-
-            scheduleMap[item.Id] = schedule;
+            throw new BadRequestException(ErrorCode.APPOINTMENT_TIME_PASSED);
         }
 
-        for (int i = 0; i < cartItems.Count; i++)
+        var (slotStart, slotEnd) = ParseSlot(timeSlot);
+        if (apptDateOnly == todayVn && slotStart <= currentTimeOfDay)
         {
-            var itemA = cartItems[i];
-            var (startA, endA) = ParseSlot(itemA.TimeSlot);
+            throw new BadRequestException(ErrorCode.APPOINTMENT_TIME_PASSED);
+        }
 
-            for (int j = i + 1; j < cartItems.Count; j++)
+        var startOfDay = appointmentDate.Date;
+        var endOfDay = startOfDay.AddDays(1);
+
+        var isOnLeave = await dbContext.DoctorDayOffs
+            .AsNoTracking()
+            .AnyAsync(ddo => ddo.DoctorId == doctorId &&
+                             ddo.Date >= startOfDay &&
+                             ddo.Date < endOfDay);
+        if (isOnLeave)
+        {
+            throw new BadRequestException(ErrorCode.DOCTOR_ON_LEAVE);
+        }
+
+        var dayOfWeek = (int)appointmentDate.DayOfWeek;
+        var schedule = await dbContext.DoctorSchedules
+            .AsNoTracking()
+            .FirstOrDefaultAsync(s => s.DoctorId == doctorId &&
+                                      s.DayOfWeek == dayOfWeek &&
+                                      s.StartTime <= slotStart &&
+                                      s.EndTime >= slotEnd);
+        if (schedule == null)
+        {
+            throw new BadRequestException(ErrorCode.INVALID_TIME_SLOT);
+        }
+
+        var existingPatientSlots = await dbContext.OrderDetails
+            .AsNoTracking()
+            .Where(od => od.PatientProfileId == patientProfileId &&
+                         od.AppointmentDate >= startOfDay &&
+                         od.AppointmentDate < endOfDay &&
+                         od.Status != "Cancelled")
+            .Select(od => od.TimeSlot)
+            .ToListAsync();
+
+        foreach (var existingSlot in existingPatientSlots)
+        {
+            var (exStart, exEnd) = ParseSlot(existingSlot);
+            if (SlotsOverlap(slotStart, slotEnd, exStart, exEnd))
             {
-                var itemB = cartItems[j];
-                if (itemA.PatientProfileId == itemB.PatientProfileId &&
-                    itemA.AppointmentDate.Date == itemB.AppointmentDate.Date)
-                {
-                    var (startB, endB) = ParseSlot(itemB.TimeSlot);
-                    if (SlotsOverlap(startA, endA, startB, endB))
-                    {
-                        throw new BadRequestException(ErrorCode.PATIENT_SCHEDULE_CONFLICT);
-                    }
-                }
+                throw new BadRequestException(ErrorCode.PATIENT_SCHEDULE_CONFLICT);
             }
         }
 
-        foreach (var item in cartItems)
+        var existingDoctorSlots = await dbContext.OrderDetails
+            .AsNoTracking()
+            .Where(od => od.DoctorId == doctorId &&
+                         od.AppointmentDate >= startOfDay &&
+                         od.AppointmentDate < endOfDay &&
+                         od.Status != "Cancelled")
+            .Select(od => od.TimeSlot)
+            .ToListAsync();
+
+        int overlappingCount = 0;
+        foreach (var exSlot in existingDoctorSlots)
         {
-            var (slotStart, slotEnd) = ParseSlot(item.TimeSlot);
-            var startOfDay = item.AppointmentDate.Date;
-            var endOfDay = startOfDay.AddDays(1);
-
-            var existingPatientSlots = await dbContext.OrderDetails
-                .AsNoTracking()
-                .Where(od => od.PatientProfileId == item.PatientProfileId &&
-                             od.AppointmentDate >= startOfDay &&
-                             od.AppointmentDate < endOfDay &&
-                             od.Status != "Cancelled")
-                .Select(od => od.TimeSlot)
-                .ToListAsync();
-
-            foreach (var existingSlot in existingPatientSlots)
+            var (exStart, exEnd) = ParseSlot(exSlot);
+            if (SlotsOverlap(slotStart, slotEnd, exStart, exEnd))
             {
-                var (exStart, exEnd) = ParseSlot(existingSlot);
-                if (SlotsOverlap(slotStart, slotEnd, exStart, exEnd))
-                {
-                    throw new BadRequestException(ErrorCode.PATIENT_SCHEDULE_CONFLICT);
-                }
+                overlappingCount++;
             }
         }
 
-        for (int i = 0; i < cartItems.Count; i++)
+        if (overlappingCount >= schedule.MaxPatients)
         {
-            var item = cartItems[i];
-            var schedule = scheduleMap[item.Id];
-            var (slotStart, slotEnd) = ParseSlot(item.TimeSlot);
-            var startOfDay = item.AppointmentDate.Date;
-            var endOfDay = startOfDay.AddDays(1);
-
-            var existingDoctorSlots = await dbContext.OrderDetails
-                .AsNoTracking()
-                .Where(od => od.DoctorId == item.DoctorId &&
-                             od.AppointmentDate >= startOfDay &&
-                             od.AppointmentDate < endOfDay &&
-                             od.Status != "Cancelled")
-                .Select(od => od.TimeSlot)
-                .ToListAsync();
-
-            int overlappingCount = 0;
-            foreach (var exSlot in existingDoctorSlots)
-            {
-                var (exStart, exEnd) = ParseSlot(exSlot);
-                if (SlotsOverlap(slotStart, slotEnd, exStart, exEnd))
-                {
-                    overlappingCount++;
-                }
-            }
-
-            for (int k = 0; k < i; k++)
-            {
-                var prevItem = cartItems[k];
-                if (prevItem.DoctorId == item.DoctorId &&
-                    prevItem.AppointmentDate.Date == item.AppointmentDate.Date)
-                {
-                    var (prevStart, prevEnd) = ParseSlot(prevItem.TimeSlot);
-                    if (SlotsOverlap(slotStart, slotEnd, prevStart, prevEnd))
-                    {
-                        overlappingCount++;
-                    }
-                }
-            }
-
-            if (overlappingCount >= schedule.MaxPatients)
-            {
-                throw new BadRequestException(ErrorCode.TIME_SLOT_FULL);
-            }
+            throw new BadRequestException(ErrorCode.TIME_SLOT_FULL);
         }
 
-        var queueTracker = new Dictionary<(int DoctorId, DateTime Date), int>();
-        var assignedQueueNumbers = new Dictionary<int, int>();
+        var currentMaxQueue = await dbContext.OrderDetails
+            .Where(od => od.DoctorId == doctorId &&
+                         od.AppointmentDate >= startOfDay &&
+                         od.AppointmentDate < endOfDay)
+            .MaxAsync(od => (int?)od.QueueNumber) ?? 0;
 
-        foreach (var item in cartItems)
-        {
-            var key = (item.DoctorId, item.AppointmentDate.Date);
-            if (!queueTracker.TryGetValue(key, out var currentMaxQueue))
-            {
-                var startOfDay = item.AppointmentDate.Date;
-                var endOfDay = startOfDay.AddDays(1);
-
-                currentMaxQueue = await dbContext.OrderDetails
-                    .Where(od => od.DoctorId == item.DoctorId &&
-                                 od.AppointmentDate >= startOfDay &&
-                                 od.AppointmentDate < endOfDay)
-                    .MaxAsync(od => (int?)od.QueueNumber) ?? 0;
-            }
-
-            currentMaxQueue++;
-            queueTracker[key] = currentMaxQueue;
-            assignedQueueNumbers[item.Id] = currentMaxQueue;
-        }
-
-        var totalAmount = cartItems.Sum(ci => ci.Doctor.Department.ConsultationFee);
+        var queueNumber = currentMaxQueue + 1;
+        var consultationFee = doctor.Department.ConsultationFee;
 
         var order = new Order
         {
             UserId = userId,
-            TotalAmount = totalAmount,
+            TotalAmount = consultationFee,
             Status = "Pending",
             CancellationReason = null,
             PaymentMethod = request.PaymentMethod,
@@ -272,24 +173,18 @@ public class OrderService(ApplicationDbContext dbContext) : IOrderService
         dbContext.Orders.Add(order);
         await dbContext.SaveChangesAsync();
 
-        var orderDetails = cartItems.Select(ci => new OrderDetail
+        dbContext.OrderDetails.Add(new OrderDetail
         {
             OrderId = order.Id,
-            DoctorId = ci.DoctorId,
-            PatientProfileId = ci.PatientProfileId,
-            AppointmentDate = ci.AppointmentDate,
-            TimeSlot = ci.TimeSlot,
-            QueueNumber = assignedQueueNumbers[ci.Id],
-            Fee = ci.Doctor.Department.ConsultationFee,
-            Note = ci.Note,
+            DoctorId = doctorId,
+            PatientProfileId = patientProfileId,
+            AppointmentDate = appointmentDate,
+            TimeSlot = timeSlot,
+            QueueNumber = queueNumber,
+            Fee = consultationFee,
+            Note = note,
             Status = "Pending"
-        }).ToList();
-
-        dbContext.OrderDetails.AddRange(orderDetails);
-        if (!isDirectAppointment)
-        {
-            dbContext.CartItems.RemoveRange(cartItems);
-        }
+        });
 
         await dbContext.SaveChangesAsync();
         await transaction.CommitAsync();

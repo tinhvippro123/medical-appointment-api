@@ -174,31 +174,7 @@ BEGIN
 END
 GO
 
--- 9. Bảng CartItems
-IF OBJECT_ID('CartItems', 'U') IS NULL
-BEGIN
-    CREATE TABLE CartItems (
-        Id               INT IDENTITY(1,1) PRIMARY KEY,
-        UserId           INT           NOT NULL,
-        DoctorId         INT           NOT NULL,
-        PatientProfileId INT           NOT NULL,
-        AppointmentDate  DATETIME2     NOT NULL,
-        TimeSlot         NVARCHAR(20)  NOT NULL,
-        Note             NVARCHAR(MAX) NULL,
-        CreatedAt        DATETIME2     NOT NULL DEFAULT GETUTCDATE(),
-        UpdatedAt        DATETIME2     NULL,
-        CONSTRAINT FK_CartItems_Users_UserId FOREIGN KEY (UserId) REFERENCES Users(Id) ON DELETE CASCADE,
-        CONSTRAINT FK_CartItems_Doctors_DoctorId FOREIGN KEY (DoctorId) REFERENCES Doctors(Id),
-        CONSTRAINT FK_CartItems_PatientProfiles_PatientProfileId FOREIGN KEY (PatientProfileId) REFERENCES PatientProfiles(Id)
-    );
-
-    CREATE INDEX IX_CartItems_UserId ON CartItems (UserId);
-    CREATE INDEX IX_CartItems_DoctorId ON CartItems (DoctorId);
-    CREATE INDEX IX_CartItems_PatientProfileId ON CartItems (PatientProfileId);
-END
-GO
-
--- 10. Bảng Orders
+-- 9. Bảng Orders
 IF OBJECT_ID('Orders', 'U') IS NULL
 BEGIN
     CREATE TABLE Orders (
@@ -219,7 +195,7 @@ BEGIN
 END
 GO
 
--- 11. Bảng OrderDetails
+-- 10. Bảng OrderDetails
 IF OBJECT_ID('OrderDetails', 'U') IS NULL
 BEGIN
     CREATE TABLE OrderDetails (

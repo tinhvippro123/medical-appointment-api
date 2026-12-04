@@ -15,6 +15,5 @@ public class PatientProfile : BaseEntity
     public string Relationship { get; set; } = string.Empty;
 
     public User User { get; set; } = null!;
-    public ICollection<CartItem> CartItems { get; set; } = [];
     public ICollection<OrderDetail> OrderDetails { get; set; } = [];
 }

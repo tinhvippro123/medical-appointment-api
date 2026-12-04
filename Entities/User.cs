@@ -17,6 +17,5 @@ public class User : BaseEntity
 
     public Role Role { get; set; } = null!;
     public ICollection<PatientProfile> PatientProfiles { get; set; } = [];
-    public ICollection<CartItem> CartItems { get; set; } = [];
     public ICollection<Order> Orders { get; set; } = [];
 }

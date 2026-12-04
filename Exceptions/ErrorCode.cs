@@ -43,10 +43,9 @@ public class ErrorCode(string code, string message)
     public static ErrorCode DoctorDayOffHasOrders(int count) =>
         new("DOCTOR_DAY_OFF_HAS_ORDERS", $"Bác sĩ đã có {count} đơn đặt lịch vào ngày này, không thể đăng ký ngày nghỉ!");
 
-    public static readonly ErrorCode PROFILE_IN_USE = new("PROFILE_IN_USE", "Hồ sơ đang được sử dụng trong giỏ hàng hoặc đơn hàng, không thể xóa!");
+    public static readonly ErrorCode PROFILE_IN_USE = new("PROFILE_IN_USE", "Hồ sơ đang được sử dụng trong đơn hàng, không thể xóa!");
 
     public static readonly ErrorCode INVALID_PATIENT_PROFILE = new("INVALID_PATIENT_PROFILE", "Hồ sơ bệnh nhân không hợp lệ!");
-    public static readonly ErrorCode CART_ITEM_DUPLICATE = new("CART_ITEM_DUPLICATE", "Lịch hẹn này đã có trong giỏ hàng!");
     public static readonly ErrorCode INVALID_TIME_SLOT = new("INVALID_TIME_SLOT", "Khung giờ không nằm trong lịch làm việc của bác sĩ!");
 
     public static readonly ErrorCode TIME_SLOT_FULL = new("TIME_SLOT_FULL", "Khung giờ này đã đầy, vui lòng chọn giờ khác!");
@@ -55,11 +54,11 @@ public class ErrorCode(string code, string message)
     public static readonly ErrorCode INVALID_ORDER_STATUS_TRANSITION = new("INVALID_ORDER_STATUS_TRANSITION", "Chuyển trạng thái đơn hàng không hợp lệ!");
     public static readonly ErrorCode INVALID_DATE_RANGE = new("INVALID_DATE_RANGE", "Ngày bắt đầu không được lớn hơn ngày kết thúc!");
 
-    public static readonly ErrorCode CART_EMPTY = new("CART_EMPTY", "Giỏ hàng của bạn đang trống!");
+    public static readonly ErrorCode APPOINTMENT_REQUIRED = new("APPOINTMENT_REQUIRED", "Vui lòng chọn thông tin lịch khám!");
     public static readonly ErrorCode DOCTOR_ON_LEAVE = new("DOCTOR_ON_LEAVE", "Bác sĩ nghỉ khám vào ngày này!");
     public static readonly ErrorCode APPOINTMENT_TIME_PASSED = new("APPOINTMENT_TIME_PASSED", "Giờ khám đã trôi qua, vui lòng chọn khung giờ khác!");
     public static readonly ErrorCode PATIENT_SCHEDULE_CONFLICT = new("PATIENT_SCHEDULE_CONFLICT", "Bệnh nhân đã có lịch khám trong khung giờ này!");
-    public static readonly ErrorCode CHECKOUT_CONFLICT = new("CHECKOUT_CONFLICT", "Giỏ hàng vừa thay đổi hoặc hệ thống đang bận, vui lòng thử lại!");
+    public static readonly ErrorCode CHECKOUT_CONFLICT = new("CHECKOUT_CONFLICT", "Hệ thống đang bận hoặc lịch khám vừa thay đổi, vui lòng thử lại!");
     public static readonly ErrorCode DOCTOR_UNAVAILABLE = new("DOCTOR_UNAVAILABLE", "Bác sĩ hiện không nhận lịch khám!");
     public static readonly ErrorCode ORDER_ALREADY_PAID = new("ORDER_ALREADY_PAID", "Đơn đặt lịch này đã được thanh toán!");
     public static readonly ErrorCode ORDER_CANCELLED_CANNOT_PAY = new("ORDER_CANCELLED_CANNOT_PAY", "Đơn đặt lịch đã hủy, không thể thanh toán!");

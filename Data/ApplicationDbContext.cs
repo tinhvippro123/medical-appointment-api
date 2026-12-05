@@ -57,8 +57,9 @@ public class ApplicationDbContext(DbContextOptions<ApplicationDbContext> options
         {
             entity.HasKey(r => r.Id);
             entity.HasIndex(r => r.Key).IsUnique();
-            entity.Property(r => r.Key).IsRequired().HasMaxLength(50);
-            entity.Property(r => r.Name).IsRequired().HasMaxLength(100);
+            entity.Property(r => r.Key).IsRequired().HasMaxLength(30);
+            entity.Property(r => r.Name).IsRequired().HasMaxLength(50);
+            entity.Property(r => r.Description).HasMaxLength(200);
 
             entity.HasData(
                 new Role { Id = 1, Key = "ADMIN", Name = "Quản trị viên", Description = "Toàn quyền hệ thống", CreatedAt = new DateTime(2026, 1, 1, 0, 0, 0, DateTimeKind.Utc) },
@@ -70,11 +71,15 @@ public class ApplicationDbContext(DbContextOptions<ApplicationDbContext> options
         {
             entity.HasKey(u => u.Id);
             entity.HasIndex(u => u.Email).IsUnique().HasFilter("[Email] IS NOT NULL");
-            entity.Property(u => u.Email).HasMaxLength(256);
+            entity.Property(u => u.Email).HasMaxLength(100);
             entity.HasIndex(u => u.Phone).IsUnique();
             entity.Property(u => u.Phone).IsRequired().HasMaxLength(20);
-            entity.Property(u => u.FullName).IsRequired().HasMaxLength(100);
-            entity.Property(u => u.Password).IsRequired();
+            entity.Property(u => u.FullName).IsRequired().HasMaxLength(60);
+            entity.Property(u => u.Password).IsRequired().HasMaxLength(255);
+            entity.Property(u => u.AvatarUrl).HasMaxLength(500);
+            entity.Property(u => u.GoogleId).HasMaxLength(128);
+            entity.Property(u => u.FacebookId).HasMaxLength(128);
+            entity.Property(u => u.ZaloId).HasMaxLength(128);
             entity.Property(u => u.IsActive).HasDefaultValue(true);
 
             entity.HasOne(u => u.Role)
@@ -87,7 +92,9 @@ public class ApplicationDbContext(DbContextOptions<ApplicationDbContext> options
         {
             entity.HasKey(d => d.Id);
             entity.HasIndex(d => d.Name).IsUnique();
-            entity.Property(d => d.Name).IsRequired().HasMaxLength(200);
+            entity.Property(d => d.Name).IsRequired().HasMaxLength(100);
+            entity.Property(d => d.Description).HasMaxLength(1000);
+            entity.Property(d => d.ImageUrl).HasMaxLength(500);
             entity.Property(d => d.ConsultationFee).HasColumnType("decimal(18,2)");
             entity.Property(d => d.IsActive).HasDefaultValue(true);
             });
@@ -107,8 +114,12 @@ public class ApplicationDbContext(DbContextOptions<ApplicationDbContext> options
         modelBuilder.Entity<Doctor>(entity =>
         {
             entity.HasKey(d => d.Id);
-            entity.Property(d => d.FullName).IsRequired().HasMaxLength(100);
-            entity.Property(d => d.Qualification).HasMaxLength(100);
+            entity.Property(d => d.FullName).IsRequired().HasMaxLength(60);
+            entity.Property(d => d.Qualification).HasMaxLength(50);
+            entity.Property(d => d.Email).HasMaxLength(100);
+            entity.Property(d => d.Phone).HasMaxLength(15);
+            entity.Property(d => d.Description).HasMaxLength(2000);
+            entity.Property(d => d.AvatarUrl).HasMaxLength(500);
             entity.Property(d => d.IsActive).HasDefaultValue(true);
 
             entity.HasOne(d => d.Department)
@@ -148,13 +159,15 @@ public class ApplicationDbContext(DbContextOptions<ApplicationDbContext> options
         modelBuilder.Entity<PatientProfile>(entity =>
         {
             entity.HasKey(pp => pp.Id);
-            entity.Property(pp => pp.FullName).IsRequired().HasMaxLength(100);
+            entity.Property(pp => pp.FullName).IsRequired().HasMaxLength(60);
             entity.Property(pp => pp.Gender).IsRequired().HasMaxLength(10);
-            entity.Property(pp => pp.Ethnicity).HasMaxLength(50);
-            entity.Property(pp => pp.Occupation).HasMaxLength(100);
-            entity.Property(pp => pp.Relationship).IsRequired().HasMaxLength(50);
+            entity.Property(pp => pp.Ethnicity).HasMaxLength(30);
+            entity.Property(pp => pp.Occupation).HasMaxLength(80);
+            entity.Property(pp => pp.Phone).HasMaxLength(15);
+            entity.Property(pp => pp.Address).HasMaxLength(250);
             entity.Property(pp => pp.IdentityCardNumber).HasMaxLength(20);
-            entity.Property(pp => pp.HealthInsuranceNumber).HasMaxLength(50);
+            entity.Property(pp => pp.HealthInsuranceNumber).HasMaxLength(15);
+            entity.Property(pp => pp.Relationship).IsRequired().HasMaxLength(30);
 
             entity.HasOne(pp => pp.User)
                 .WithMany(u => u.PatientProfiles)
@@ -183,6 +196,7 @@ public class ApplicationDbContext(DbContextOptions<ApplicationDbContext> options
             entity.HasKey(od => od.Id);
             entity.Property(od => od.Fee).HasColumnType("decimal(18,2)");
             entity.Property(od => od.TimeSlot).IsRequired().HasMaxLength(20);
+            entity.Property(od => od.Note).HasMaxLength(500);
             entity.Property(od => od.Status).IsRequired().HasMaxLength(20);
             entity.Property(od => od.QueueNumber).IsRequired();
 

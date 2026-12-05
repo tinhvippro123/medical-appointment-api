@@ -14,7 +14,7 @@ public abstract class DoctorScheduleRequestBase : IValidatableObject
     [Required(ErrorMessage = "Vui lòng nhập giờ kết thúc.")]
     public TimeSpan? EndTime { get; set; }
 
-    [Range(1, int.MaxValue, ErrorMessage = "MaxPatients phải lớn hơn 0.")]
+    [Range(1, 200, ErrorMessage = "Số bệnh nhân tối đa mỗi ca phải từ 1 đến 200.")]
     public int? MaxPatients { get; set; }
 
     public IEnumerable<ValidationResult> Validate(ValidationContext validationContext)

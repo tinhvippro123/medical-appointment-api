@@ -19,10 +19,10 @@ public class SocialLoginRequest
     [StringLength(128)]
     public string? ProviderUserId { get; set; }
 
-    [StringLength(80)]
+    [StringLength(60)]
     public string? FullName { get; set; }
 
-    [StringLength(150)]
+    [StringLength(100)]
     [EmailAddress(ErrorMessage = "Địa chỉ email không hợp lệ")]
     public string? Email { get; set; }
 

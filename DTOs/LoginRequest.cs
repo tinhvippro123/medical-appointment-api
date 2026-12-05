@@ -5,7 +5,7 @@ namespace MedicalAppointment.API.DTOs;
 public class LoginRequest
 {
     [Required(ErrorMessage = "Vui lòng nhập số điện thoại")]
-    [RegularExpression(@"^0\d{9}$", ErrorMessage = "Số điện thoại phải gồm 10 chữ số và bắt đầu bằng số 0")]
+    [RegularExpression(@"^0[35789]\d{8}$", ErrorMessage = "Số điện thoại phải gồm 10 chữ số (đầu 03, 05, 07, 08, 09)")]
     public string Phone { get; set; } = string.Empty;
 
     [Required(ErrorMessage = "Vui lòng nhập mật khẩu")]

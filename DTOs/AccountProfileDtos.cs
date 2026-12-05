@@ -11,7 +11,7 @@ public class VerifyPasswordRequest
 public class UpdateMyProfileRequest
 {
     [Required(ErrorMessage = "Vui lòng nhập họ và tên")]
-    [StringLength(40, MinimumLength = 2, ErrorMessage = "Họ và tên phải từ 2 đến 40 ký tự")]
+    [StringLength(60, MinimumLength = 2, ErrorMessage = "Họ và tên phải từ 2 đến 60 ký tự")]
     public string FullName { get; set; } = string.Empty;
 
     [StringLength(100, ErrorMessage = "Email tối đa 100 ký tự")]
@@ -21,6 +21,7 @@ public class UpdateMyProfileRequest
     public DateOnly? DateOfBirth { get; set; }
 
     [StringLength(10, ErrorMessage = "Giới tính tối đa 10 ký tự")]
+    [RegularExpression("^(Nam|Nữ|Khác)$", ErrorMessage = "Giới tính chỉ chấp nhận Nam, Nữ hoặc Khác")]
     public string? Gender { get; set; }
 }
 

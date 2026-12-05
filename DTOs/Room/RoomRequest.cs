@@ -8,7 +8,7 @@ public class RoomRequest
     [StringLength(20, ErrorMessage = "Số phòng tối đa 20 ký tự.")]
     public string RoomNumber { get; set; } = string.Empty;
 
-    [Range(1, int.MaxValue, ErrorMessage = "Tầng phải lớn hơn 0.")]
+    [Range(1, 50, ErrorMessage = "Tầng phải từ 1 đến 50.")]
     public int Floor { get; set; }
 
     [Range(1, int.MaxValue, ErrorMessage = "Mã chuyên khoa phải lớn hơn 0.")]

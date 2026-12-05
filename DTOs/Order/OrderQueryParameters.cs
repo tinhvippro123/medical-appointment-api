@@ -15,4 +15,14 @@ public class OrderQueryParameters
 
     [MaxLength(100, ErrorMessage = "Từ khóa tìm kiếm tối đa 100 ký tự")]
     public string? Search { get; set; }
+
+    [Range(1, int.MaxValue, ErrorMessage = "Hồ sơ bệnh nhân không hợp lệ")]
+    public int? PatientProfileId { get; set; }
+
+    public DateTime? FromDate { get; set; }
+
+    public DateTime? ToDate { get; set; }
+
+    [RegularExpression("^(newest|oldest)$", ErrorMessage = "Kiểu sắp xếp không hợp lệ")]
+    public string? Sort { get; set; }
 }

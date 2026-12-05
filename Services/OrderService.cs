@@ -194,6 +194,12 @@ public class OrderService(ApplicationDbContext dbContext) : IOrderService
 
     public async Task<PagedResult<OrderResponse>> GetOrdersAsync(int userId, OrderQueryParameters query)
     {
+        if (query.FromDate.HasValue && query.ToDate.HasValue &&
+            query.FromDate.Value.Date > query.ToDate.Value.Date)
+        {
+            throw new BadRequestException(ErrorCode.INVALID_DATE_RANGE);
+        }
+
         var baseQuery = dbContext.Orders
             .AsNoTracking()
             .Where(o => o.UserId == userId);
@@ -202,6 +208,24 @@ public class OrderService(ApplicationDbContext dbContext) : IOrderService
         {
             var filterStatus = query.Status.Trim();
             baseQuery = baseQuery.Where(o => o.Status == filterStatus);
+        }
+
+        if (query.PatientProfileId.HasValue)
+        {
+            var profileId = query.PatientProfileId.Value;
+            baseQuery = baseQuery.Where(o => o.OrderDetails.Any(od => od.PatientProfileId == profileId));
+        }
+
+        if (query.FromDate.HasValue)
+        {
+            var fromUtc = DateTime.SpecifyKind(query.FromDate.Value.Date.AddHours(-7), DateTimeKind.Utc);
+            baseQuery = baseQuery.Where(o => o.CreatedAt >= fromUtc);
+        }
+
+        if (query.ToDate.HasValue)
+        {
+            var toUtcExclusive = DateTime.SpecifyKind(query.ToDate.Value.Date.AddDays(1).AddHours(-7), DateTimeKind.Utc);
+            baseQuery = baseQuery.Where(o => o.CreatedAt < toUtcExclusive);
         }
 
         if (!string.IsNullOrWhiteSpace(query.Search))
@@ -223,9 +247,11 @@ public class OrderService(ApplicationDbContext dbContext) : IOrderService
 
         var totalCount = await baseQuery.CountAsync();
 
-        var items = await baseQuery
-            .OrderByDescending(o => o.CreatedAt)
-            .ThenByDescending(o => o.Id)
+        var orderedQuery = string.Equals(query.Sort?.Trim(), "oldest", StringComparison.OrdinalIgnoreCase)
+            ? baseQuery.OrderBy(o => o.CreatedAt).ThenBy(o => o.Id)
+            : baseQuery.OrderByDescending(o => o.CreatedAt).ThenByDescending(o => o.Id);
+
+        var items = await orderedQuery
             .Skip((query.Page - 1) * query.PageSize)
             .Take(query.PageSize)
             .Select(o => new OrderResponse

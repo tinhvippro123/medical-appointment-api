@@ -6,6 +6,7 @@ public class ErrorCode(string code, string message)
     public string Message { get; } = message;
 
     public static readonly ErrorCode PHONE_ALREADY_EXISTS = new("PHONE_ALREADY_EXISTS", "Số điện thoại này đã được sử dụng!");
+    public static readonly ErrorCode PHONE_REQUIRED = new("PHONE_REQUIRED", "Vui lòng nhập số điện thoại!");
     public static readonly ErrorCode INVALID_CREDENTIALS = new("INVALID_CREDENTIALS", "Số điện thoại hoặc mật khẩu không chính xác!");
     public static readonly ErrorCode ACCOUNT_DISABLED = new("ACCOUNT_DISABLED", "Tài khoản của bạn đã bị khóa!");
     public static readonly ErrorCode USER_NOT_FOUND = new("USER_NOT_FOUND", "Không tìm thấy người dùng!");

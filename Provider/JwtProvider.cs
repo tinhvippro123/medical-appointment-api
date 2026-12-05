@@ -12,10 +12,23 @@ public class JwtProvider(IConfiguration config, IHostEnvironment hostEnvironment
     {
         var claims = new List<Claim>{
             new Claim(ClaimTypes.NameIdentifier, user.Id.ToString()),
-            new Claim(ClaimTypes.MobilePhone, user.Phone),
+            new Claim(ClaimTypes.MobilePhone, user.Phone ?? string.Empty),
             new Claim(ClaimTypes.Name, user.FullName),
             new Claim(ClaimTypes.Role, user.Role.Key)
         };
+
+        var authProvider = !string.IsNullOrWhiteSpace(user.GoogleId)
+            ? "Google"
+            : !string.IsNullOrWhiteSpace(user.FacebookId)
+                ? "Facebook"
+                : !string.IsNullOrWhiteSpace(user.ZaloId)
+                    ? "Zalo"
+                    : null;
+
+        if (authProvider != null)
+        {
+            claims.Add(new Claim("auth_provider", authProvider));
+        }
 
         var jwtKey = config["Jwt:Key"];
         if (string.IsNullOrWhiteSpace(jwtKey))

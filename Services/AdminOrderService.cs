@@ -38,7 +38,7 @@ public class AdminOrderService(ApplicationDbContext context) : IAdminOrderServic
                 var hasOrderId = int.TryParse(keyword, out var orderId);
                 baseQuery = baseQuery.Where(o =>
                     o.User.FullName.Contains(keyword) ||
-                    o.User.Phone.Contains(keyword) ||
+                    (o.User.Phone != null && o.User.Phone.Contains(keyword)) ||
                     (hasOrderId && o.Id == orderId));
             }
         }

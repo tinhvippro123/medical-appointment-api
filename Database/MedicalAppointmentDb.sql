@@ -32,7 +32,7 @@ BEGIN
         Id         INT IDENTITY(1,1) PRIMARY KEY,
         FullName   NVARCHAR(60)  NOT NULL,
         Email      NVARCHAR(100) NULL,
-        Phone      NVARCHAR(20)  NOT NULL DEFAULT '',
+        Phone      NVARCHAR(10)  NULL,
         Password   NVARCHAR(255) NOT NULL,
         AvatarUrl  NVARCHAR(500) NULL,
         RoleId     INT           NOT NULL,
@@ -46,7 +46,7 @@ BEGIN
     );
 
     CREATE UNIQUE INDEX IX_Users_Email ON Users (Email) WHERE Email IS NOT NULL;
-    CREATE UNIQUE INDEX IX_Users_Phone ON Users (Phone);
+    CREATE UNIQUE INDEX IX_Users_Phone ON Users (Phone) WHERE Phone IS NOT NULL;
     CREATE INDEX IX_Users_RoleId ON Users (RoleId);
 END
 GO
@@ -95,7 +95,7 @@ BEGIN
         FullName        NVARCHAR(60)   NOT NULL,
         Qualification   NVARCHAR(50)   NULL,
         Email           NVARCHAR(100)  NULL,
-        Phone           NVARCHAR(15)   NULL,
+        Phone           NVARCHAR(10)   NULL,
         DepartmentId    INT            NOT NULL,
         RoomId          INT            NULL,
         Description     NVARCHAR(2000) NULL,
@@ -160,9 +160,9 @@ BEGIN
         Gender                NVARCHAR(10)  NOT NULL,
         Ethnicity             NVARCHAR(30)  NULL,
         Occupation            NVARCHAR(80)  NULL,
-        Phone                 NVARCHAR(15)  NULL,
+        Phone                 NVARCHAR(10)  NULL,
         Address               NVARCHAR(250) NULL,
-        IdentityCardNumber    NVARCHAR(20)  NULL,
+        IdentityCardNumber    NVARCHAR(12)  NULL,
         HealthInsuranceNumber NVARCHAR(15)  NULL,
         Relationship          NVARCHAR(30)  NOT NULL,
         CreatedAt             DATETIME2     NOT NULL DEFAULT GETUTCDATE(),

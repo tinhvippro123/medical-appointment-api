@@ -1,4 +1,4 @@
-﻿using Microsoft.EntityFrameworkCore;
+using Microsoft.EntityFrameworkCore;
 using MedicalAppointment.API.Entities;
 
 namespace MedicalAppointment.API.Data;
@@ -72,8 +72,8 @@ public class ApplicationDbContext(DbContextOptions<ApplicationDbContext> options
             entity.HasKey(u => u.Id);
             entity.HasIndex(u => u.Email).IsUnique().HasFilter("[Email] IS NOT NULL");
             entity.Property(u => u.Email).HasMaxLength(100);
-            entity.HasIndex(u => u.Phone).IsUnique();
-            entity.Property(u => u.Phone).IsRequired().HasMaxLength(20);
+            entity.HasIndex(u => u.Phone).IsUnique().HasFilter("[Phone] IS NOT NULL");
+            entity.Property(u => u.Phone).HasMaxLength(10);
             entity.Property(u => u.FullName).IsRequired().HasMaxLength(60);
             entity.Property(u => u.Password).IsRequired().HasMaxLength(255);
             entity.Property(u => u.AvatarUrl).HasMaxLength(500);
@@ -117,7 +117,7 @@ public class ApplicationDbContext(DbContextOptions<ApplicationDbContext> options
             entity.Property(d => d.FullName).IsRequired().HasMaxLength(60);
             entity.Property(d => d.Qualification).HasMaxLength(50);
             entity.Property(d => d.Email).HasMaxLength(100);
-            entity.Property(d => d.Phone).HasMaxLength(15);
+            entity.Property(d => d.Phone).HasMaxLength(10);
             entity.Property(d => d.Description).HasMaxLength(2000);
             entity.Property(d => d.AvatarUrl).HasMaxLength(500);
             entity.Property(d => d.IsActive).HasDefaultValue(true);
@@ -163,9 +163,9 @@ public class ApplicationDbContext(DbContextOptions<ApplicationDbContext> options
             entity.Property(pp => pp.Gender).IsRequired().HasMaxLength(10);
             entity.Property(pp => pp.Ethnicity).HasMaxLength(30);
             entity.Property(pp => pp.Occupation).HasMaxLength(80);
-            entity.Property(pp => pp.Phone).HasMaxLength(15);
+            entity.Property(pp => pp.Phone).HasMaxLength(10);
             entity.Property(pp => pp.Address).HasMaxLength(250);
-            entity.Property(pp => pp.IdentityCardNumber).HasMaxLength(20);
+            entity.Property(pp => pp.IdentityCardNumber).HasMaxLength(12);
             entity.Property(pp => pp.HealthInsuranceNumber).HasMaxLength(15);
             entity.Property(pp => pp.Relationship).IsRequired().HasMaxLength(30);
 

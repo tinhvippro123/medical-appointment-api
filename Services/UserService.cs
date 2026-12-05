@@ -22,7 +22,7 @@ public class UserService(ApplicationDbContext context, IPasswordHasher passwordH
             var term = query.Keyword.Trim();
             baseQuery = baseQuery.Where(u =>
                 u.FullName.Contains(term) ||
-                u.Phone.Contains(term) ||
+                (u.Phone != null && u.Phone.Contains(term)) ||
                 (u.Email != null && u.Email.Contains(term)));
         }
 
@@ -52,6 +52,7 @@ public class UserService(ApplicationDbContext context, IPasswordHasher passwordH
                     FullName = u.FullName,
                     Email = u.Email,
                     Phone = u.Phone,
+                    AuthProvider = u.GoogleId != null ? "Google" : u.FacebookId != null ? "Facebook" : u.ZaloId != null ? "Zalo" : null,
                     AvatarUrl = u.AvatarUrl,
                     RoleId = u.RoleId,
                     RoleKey = u.Role != null ? u.Role.Key : string.Empty,
@@ -82,6 +83,7 @@ public class UserService(ApplicationDbContext context, IPasswordHasher passwordH
                 FullName = u.FullName,
                 Email = u.Email,
                 Phone = u.Phone,
+                AuthProvider = u.GoogleId != null ? "Google" : u.FacebookId != null ? "Facebook" : u.ZaloId != null ? "Zalo" : null,
                 AvatarUrl = u.AvatarUrl,
                 RoleId = u.RoleId,
                 RoleKey = u.Role != null ? u.Role.Key : string.Empty,
@@ -147,7 +149,16 @@ public class UserService(ApplicationDbContext context, IPasswordHasher passwordH
             throw new BadRequestException(ErrorCode.CANNOT_CHANGE_OWN_ROLE);
         }
 
-        var phone = request.Phone.Trim();
+        var phone = string.IsNullOrWhiteSpace(request.Phone) ? null : request.Phone.Trim();
+        var isSocialUser = !string.IsNullOrWhiteSpace(user.GoogleId)
+            || !string.IsNullOrWhiteSpace(user.FacebookId)
+            || !string.IsNullOrWhiteSpace(user.ZaloId);
+
+        if (phone == null && !isSocialUser)
+        {
+            throw new BadRequestException(ErrorCode.PHONE_REQUIRED);
+        }
+
         var email = NormalizeEmail(request.Email);
 
         await ValidatePhoneAndEmailUniqueAsync(phone, email, excludeUserId: id);
@@ -233,14 +244,17 @@ public class UserService(ApplicationDbContext context, IPasswordHasher passwordH
     private static string? NormalizeEmail(string? email) =>
         string.IsNullOrWhiteSpace(email) ? null : email.Trim().ToLowerInvariant();
 
-    private async Task ValidatePhoneAndEmailUniqueAsync(string phone, string? email, int? excludeUserId = null)
+    private async Task ValidatePhoneAndEmailUniqueAsync(string? phone, string? email, int? excludeUserId = null)
     {
-        var phoneExists = await context.Users.AnyAsync(u =>
-            u.Phone == phone && (!excludeUserId.HasValue || u.Id != excludeUserId.Value));
-
-        if (phoneExists)
+        if (phone != null)
         {
-            throw new BadRequestException(ErrorCode.PHONE_ALREADY_EXISTS);
+            var phoneExists = await context.Users.AnyAsync(u =>
+                u.Phone == phone && (!excludeUserId.HasValue || u.Id != excludeUserId.Value));
+
+            if (phoneExists)
+            {
+                throw new BadRequestException(ErrorCode.PHONE_ALREADY_EXISTS);
+            }
         }
 
         if (email != null)
@@ -274,6 +288,13 @@ public class UserService(ApplicationDbContext context, IPasswordHasher passwordH
         FullName = user.FullName,
         Email = user.Email,
         Phone = user.Phone,
+        AuthProvider = !string.IsNullOrWhiteSpace(user.GoogleId)
+            ? "Google"
+            : !string.IsNullOrWhiteSpace(user.FacebookId)
+                ? "Facebook"
+                : !string.IsNullOrWhiteSpace(user.ZaloId)
+                    ? "Zalo"
+                    : null,
         AvatarUrl = user.AvatarUrl,
         RoleId = user.RoleId,
         RoleKey = user.Role?.Key ?? string.Empty,

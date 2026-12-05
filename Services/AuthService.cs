@@ -315,6 +315,7 @@ public class AuthService(
             Id = user.Id,
             FullName = user.FullName,
             Phone = user.Phone,
+            AuthProvider = ResolveAuthProvider(user),
             Email = user.Email,
             RoleKey = user.Role?.Key ?? "PATIENT",
             RoleName = user.Role?.Name ?? "Bệnh nhân",
@@ -392,11 +393,11 @@ public class AuthService(
     public async Task<SocialLoginResponse> SocialLogin(SocialLoginRequest request)
     {
         var rawProvider = request.Provider.Trim().ToLowerInvariant();
-        var (providerKey, displayProvider, phonePrefix) = rawProvider switch
+        var (providerKey, displayProvider) = rawProvider switch
         {
-            "google" or "gmail" => ("google", "Google", "GG_"),
-            "facebook" => ("facebook", "Facebook", "FB_"),
-            "zalo" => ("zalo", "Zalo", "ZL_"),
+            "google" or "gmail" => ("google", "Google"),
+            "facebook" => ("facebook", "Facebook"),
+            "zalo" => ("zalo", "Zalo"),
             _ => throw new BadRequestException(ErrorCode.INVALID_SOCIAL_PROVIDER)
         };
 
@@ -412,9 +413,9 @@ public class AuthService(
         var fullName = string.IsNullOrWhiteSpace(verified.FullName)
             ? $"Người dùng {displayProvider}"
             : verified.FullName.Trim();
-        if (fullName.Length > 95)
+        if (fullName.Length > 60)
         {
-            fullName = fullName[..95];
+            fullName = fullName[..60];
         }
 
         var normalizedEmail = string.IsNullOrWhiteSpace(verified.Email)
@@ -490,17 +491,11 @@ public class AuthService(
                 emailForNewUser = null;
             }
 
-            string assignedPhone;
-            do
-            {
-                assignedPhone = $"{phonePrefix}{Random.Shared.Next(1000000, 9999999)}";
-            } while (await context.Users.AnyAsync(u => u.Phone == assignedPhone));
-
             user = new User
             {
                 FullName = fullName,
                 Email = emailForNewUser,
-                Phone = assignedPhone,
+                Phone = null,
                 Password = passwordHasher.Hash(Guid.NewGuid().ToString("N")),
                 AvatarUrl = avatarUrl,
                 RoleId = patientRole.Id,
@@ -789,6 +784,15 @@ public class AuthService(
             false,
             request.AvatarUrl);
     }
+
+    private static string? ResolveAuthProvider(User user) =>
+        !string.IsNullOrWhiteSpace(user.GoogleId)
+            ? "Google"
+            : !string.IsNullOrWhiteSpace(user.FacebookId)
+                ? "Facebook"
+                : !string.IsNullOrWhiteSpace(user.ZaloId)
+                    ? "Zalo"
+                    : null;
 
     private static bool IsJsonTrue(JsonElement element, string propertyName)
     {

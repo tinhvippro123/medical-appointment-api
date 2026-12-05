@@ -10,7 +10,6 @@ namespace MedicalAppointment.API.Migrations
         /// <inheritdoc />
         protected override void Up(MigrationBuilder migrationBuilder)
         {
-            // Giữ lại giá bác sĩ cũ để không mất dữ liệu; ứng dụng không còn dùng cột này.
             migrationBuilder.Sql("ALTER TABLE [Doctors] ADD CONSTRAINT [DF_Doctors_LegacyConsultationFee] DEFAULT 0 FOR [ConsultationFee]");
 
             migrationBuilder.AddColumn<decimal>(

@@ -34,15 +34,12 @@ public class AuthService(
     public async Task<RegisterResponse> Register(RegisterRequest request)
     {
         var phone = request.Phone.Trim();
-        var normalizedEmail = string.IsNullOrWhiteSpace(request.Email)
-            ? null
-            : request.Email.Trim().ToLowerInvariant();
+        var normalizedEmail = request.Email.Trim().ToLowerInvariant();
 
         var existingByPhone = await context.Users.FirstOrDefaultAsync(u => u.Phone == phone);
         if (existingByPhone != null)
         {
-            var canReusePending = normalizedEmail != null &&
-                !existingByPhone.IsActive &&
+            var canReusePending = !existingByPhone.IsActive &&
                 existingByPhone.Email != null &&
                 existingByPhone.UpdatedAt == null &&
                 !await context.Orders.AnyAsync(o => o.UserId == existingByPhone.Id) &&
@@ -65,9 +62,9 @@ public class AuthService(
             existingByPhone.Password = passwordHasher.Hash(request.Password);
             await context.SaveChangesAsync();
 
-            var retryOtp = otpService.GenerateOtp(VerifyEmailOtpPurpose, normalizedEmail!, OtpValidDuration);
+            var retryOtp = otpService.GenerateOtp(VerifyEmailOtpPurpose, normalizedEmail, OtpValidDuration);
             var retrySent = await emailService.SendOtpEmailAsync(
-                normalizedEmail!,
+                normalizedEmail,
                 existingByPhone.FullName,
                 retryOtp,
                 "xác thực tài khoản");
@@ -81,20 +78,15 @@ public class AuthService(
             };
         }
 
-        if (normalizedEmail != null)
+        var emailExists = await context.Users.AnyAsync(
+            u => u.Email != null && u.Email.ToLower() == normalizedEmail);
+        if (emailExists)
         {
-            var emailExists = await context.Users.AnyAsync(
-                u => u.Email != null && u.Email.ToLower() == normalizedEmail);
-            if (emailExists)
-            {
-                throw new BadRequestException(ErrorCode.EMAIL_ALREADY_EXISTS);
-            }
+            throw new BadRequestException(ErrorCode.EMAIL_ALREADY_EXISTS);
         }
 
         var patientRole = await context.Roles.FirstOrDefaultAsync(r => r.Key == "PATIENT")
             ?? throw new Exception("Role PATIENT không tồn tại trong DB.");
-
-        var requiresVerification = normalizedEmail != null;
 
         var user = new User
         {
@@ -103,23 +95,14 @@ public class AuthService(
             Email = normalizedEmail,
             Password = passwordHasher.Hash(request.Password),
             RoleId = patientRole.Id,
-            IsActive = !requiresVerification
+            IsActive = false
         };
         context.Users.Add(user);
         await context.SaveChangesAsync();
 
-        if (!requiresVerification)
-        {
-            return new RegisterResponse
-            {
-                Message = "Đăng ký thành công.",
-                RequiresEmailVerification = false
-            };
-        }
-
-        var otp = otpService.GenerateOtp(VerifyEmailOtpPurpose, normalizedEmail!, OtpValidDuration);
+        var otp = otpService.GenerateOtp(VerifyEmailOtpPurpose, normalizedEmail, OtpValidDuration);
         var sentViaSmtp = await emailService.SendOtpEmailAsync(
-            normalizedEmail!,
+            normalizedEmail,
             user.FullName,
             otp,
             "xác thực tài khoản");

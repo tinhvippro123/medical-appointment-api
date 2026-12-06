@@ -12,9 +12,10 @@ public class RegisterRequest
     [RegularExpression(@"^0[35789]\d{8}$", ErrorMessage = "Số điện thoại phải gồm 10 chữ số (đầu 03, 05, 07, 08, 09)")]
     public string Phone { get; set; } = string.Empty;
 
+    [Required(ErrorMessage = "Vui lòng nhập địa chỉ email")]
     [StringLength(100, ErrorMessage = "Email tối đa 100 ký tự")]
     [EmailAddress(ErrorMessage = "Địa chỉ email không hợp lệ")]
-    public string? Email { get; set; }
+    public string Email { get; set; } = string.Empty;
 
     [Required(ErrorMessage = "Vui lòng nhập mật khẩu")]
     [StringLength(50, MinimumLength = 6, ErrorMessage = "Mật khẩu phải từ 6 đến 50 ký tự")]

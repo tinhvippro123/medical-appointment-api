@@ -54,5 +54,3 @@ Tài khoản mẫu mặc định sau khi seed:
 - **Quản lý hệ thống (`/api/users`, `/api/roles`, `/api/admin/orders`):** quản lý người dùng, vai trò, đơn đặt lịch (Admin)
 - **Danh mục & Lịch khám (`/api/departments`, `/api/rooms`, `/api/doctors`, `/api/doctors/{id}/day-offs`, `/api/doctors/{id}/schedules`):** tra cứu công khai và CRUD dành cho Admin
 - **Đặt lịch & Thanh toán (`/api/patient-profiles`, `/api/orders`, `/api/payments`):** quản lý hồ sơ bệnh nhân, đặt lịch và thanh toán VNPay / VietQR
-
-Tham khảo thêm: [Tài liệu Rooms API](docs/rooms-api.md)

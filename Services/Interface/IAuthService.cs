@@ -1,4 +1,4 @@
-using MedicalAppointment.API.DTOs;
+using MedicalAppointment.API.DTOs.Auth;
 
 namespace MedicalAppointment.API.Services.Interface;
 

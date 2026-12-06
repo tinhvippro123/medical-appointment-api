@@ -1,6 +1,6 @@
 using System.Text.Json.Serialization;
 
-namespace MedicalAppointment.API.DTOs;
+namespace MedicalAppointment.API.DTOs.Auth;
 
 public class RegisterResponse
 {

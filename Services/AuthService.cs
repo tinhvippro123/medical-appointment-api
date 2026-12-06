@@ -1,7 +1,7 @@
 using System.Net.Http.Headers;
 using System.Text.Json;
 using MedicalAppointment.API.Data;
-using MedicalAppointment.API.DTOs;
+using MedicalAppointment.API.DTOs.Auth;
 using MedicalAppointment.API.Entities;
 using MedicalAppointment.API.Exceptions;
 using MedicalAppointment.API.Provider;

@@ -1,6 +1,6 @@
 using System.ComponentModel.DataAnnotations;
 
-namespace MedicalAppointment.API.DTOs;
+namespace MedicalAppointment.API.DTOs.Auth;
 
 public class VerifyPasswordRequest
 {
